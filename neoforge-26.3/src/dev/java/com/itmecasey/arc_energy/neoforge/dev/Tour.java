@@ -52,9 +52,12 @@ public final class Tour {
     private static final Deque<Step> STEPS = new ArrayDeque<>();
     private static boolean loading;
     private static boolean planned;
+    private static boolean existing;
     private static int idle;
     private static int wait;
     private static int g;
+    /** Where the showcase's ground is, kept in the world's own files so the scene keeps running after a reload. */
+    private static int SCENE_GROUND = -61;
 
     private Tour() {
     }
@@ -95,6 +98,11 @@ public final class Tour {
             if (minecraft.level != null && minecraft.player != null && minecraft.gui.screen() == null && ++idle > 60) {
                 planned = true;
                 g = minecraft.level.getHeight(Heightmap.Types.MOTION_BLOCKING, 0, 0);
+                if (existing) {
+                    g = SCENE_GROUND;
+                    return;
+                }
+                SCENE_GROUND = g;
                 plan();
                 wait = 5;
             }
@@ -120,6 +128,15 @@ public final class Tour {
             minecraft.options.chatVisibility().set(ChatVisiblity.HIDDEN);
         }
         LevelStorageSource source = minecraft.getLevelSource();
+        if (PLAY && source.levelExists(WORLD)) {
+            // the showcase world is kept: it opens as it was left, and nothing is rebuilt
+            existing = true;
+            loading = true;
+            idle = 0;
+            minecraft.createWorldOpenFlows().openWorld(WORLD, () -> {
+            });
+            return;
+        }
         if (source.levelExists(WORLD)) {
             try (LevelStorageSource.LevelStorageAccess access = source.createAccess(WORLD)) {
                 access.deleteLevel();

@@ -83,6 +83,7 @@ dependencies {
     if (devMods.contains('jade')) runtimeOnly 'curse.maven:jade-324717:9042207'
     if (project.hasProperty('beiJar')) runtimeOnly files(project.property('beiJar'))
     if (project.hasProperty('smwtiJar')) runtimeOnly files(project.property('smwtiJar'))
+    if (project.hasProperty('sortsJar')) runtimeOnly files(project.property('sortsJar'))
     if (project.hasProperty('modjsJar')) runtimeOnly files(project.property('modjsJar'))
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
