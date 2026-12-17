@@ -213,6 +213,24 @@ public final class Tour {
         return entity;
     }
 
+    private static void bare(ServerLevel level, int ox, int oz, int w, int h, int d) {
+        for (int x = 0; x < w; x++) {
+            for (int y = 0; y < h; y++) {
+                for (int z = 0; z < d; z++) {
+                    boolean shell = x == 0 || y == 0 || z == 0 || x == w - 1 || y == h - 1 || z == d - 1;
+                    level.setBlock(new BlockPos(ox + x, g + y, oz + z), Blocks.AIR.defaultBlockState(), 2);
+                    if (shell) {
+                        set(level, ox + x, g + y, oz + z, "reactor_casing");
+                    }
+                }
+            }
+        }
+        set(level, ox + w / 2, g + 1, oz + d / 2, "coil_core");
+        set(level, ox + w / 2, g + 1, oz, "reactor_controller");
+        set(level, ox + 1, g + 1, oz, "matrix_bus");
+        ((ControllerBlockEntity) level.getBlockEntity(new BlockPos(ox + w / 2, g + 1, oz))).scanNow();
+    }
+
     private static void scene() {
         onServer(player -> {
             ServerLevel level = player.level();
@@ -220,6 +238,7 @@ public final class Tour {
             reactor.setItem(0, new ItemStack(ModContent.items().get("charged_arc_fuel_rod"), 64));
             reactor.setItem(1, new ItemStack(ModContent.items().get("voltite_crystal"), 8));
             machine(level, 16, 0, 9, 7, 9, "capacitor_controller");
+            bare(level, 40, -30, 5, 5, 5);
             // pylons: 3, 8 and 16 tall, chained, with chips
             int[] masts = {1, 6, 14};
             int[] xs = {0, 18, 40};
@@ -306,8 +325,10 @@ public final class Tour {
         shot(50, "15_gui_pulverizer");
         then(5, () -> Minecraft.getInstance().player.closeContainer());
         // the reference's angle: from a corner, above, looking down at the front and the left side
-        then(5, () -> camera("-9 " + (g + 12) + " -9 -45 30"));
+        then(5, () -> camera("34 " + (g + 9) + " -36 -45 28"));
         shot(150, "01_reference_angle");
+        then(5, () -> camera("44 " + (g + 3.5) + " -35 -20 18"));
+        shot(60, "04_bare_close");
         then(5, () -> camera("-3 " + (g + 4) + " -6 -30 12"));
         shot(60, "02_close_corner");
         then(5, () -> camera("5.5 " + (g + 6) + " -13 0 20"));

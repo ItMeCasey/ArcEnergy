@@ -1,0 +1,10 @@
+# Reactor base shape (agreed with Casey, 2026-12-17)
+
+Worked out one step at a time on a 5 x 5 x 9 reactor, drawn as a gray wireframe (`reference/wireframe_5x5x9_*.png`).
+
+1. The base is solid blocks: a 5 x 5 x 9 box.
+2. Windows are light-blue full blocks on every face: the middle three columns, from the 3rd block up through the 8th (one block left under the top).
+3. The front is one face (the south face in the pictures). The controller is its centre block in the 2nd row.
+4. Buses can go anywhere on the 2nd level: any block of that row on any of the four sides. Two next to the controller is only an example.
+
+More is added only when Casey says so.
