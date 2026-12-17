@@ -330,9 +330,10 @@ public final class SelfTest {
 
         pylon.setItem(0, new ItemStack(Augments.chip("range"), 3));
         check("range chips reach further", pylon.range() == Rules.pylonRange(3));
-        check("so the far target links now", pylon.toggle(far.getBlockPos()) == 0 || pylon.links().contains(far.getBlockPos()));
+        check("a full pylon still refuses a second link", pylon.toggle(far.getBlockPos()) == 3);
         pylon.setItem(4, new ItemStack(Augments.chip("parallel"), 5));
         check("parallel chips add links", Rules.pylonLinks(5) == 6 && pylon.toggle(base.offset(0, 0, 8)) == 0);
+        check("so the far target links now that range allows it", pylon.toggle(far.getBlockPos()) == 0);
         pylon.setItem(2, new ItemStack(Augments.chip("capacity"), 5));
         check("capacity chips enlarge the buffer", pylon.capacity() == Rules.pylonBuffer(5));
         pylon.setItem(1, new ItemStack(Augments.chip("speed"), 5));
@@ -360,7 +361,9 @@ public final class SelfTest {
         int[] heard = {0};
         new ArcEnergyApi("SERVER").on("link", event -> heard[0]++);
         PylonBlockEntity pylon = (PylonBlockEntity) level.getBlockEntity(new BlockPos(70, 100, 0));
-        pylon.toggle(new BlockPos(70, 100, 5));
+        BlockPos known = pylon.links().get(0);
+        pylon.toggle(known);
+        pylon.toggle(known);
         check("scripts hear links", heard[0] == 1);
     }
 }
