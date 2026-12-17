@@ -74,6 +74,11 @@ public final class StructureRenderer implements BlockEntityRenderer<ControllerBl
         poseStack.popPose();
     }
 
+    // no @Override: only NeoForge has this on the renderer
+    public net.minecraft.world.phys.AABB getRenderBoundingBox(ControllerBlockEntity controller) {
+        return controller.getRenderBoundingBox();
+    }
+
     @Override
     public boolean shouldRenderOffScreen() {
         return true;

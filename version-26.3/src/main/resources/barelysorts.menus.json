@@ -1,0 +1,5 @@
+{
+  "menus": [
+    { "match": "arc_energy:*", "show": ["player"] }
+  ]
+}

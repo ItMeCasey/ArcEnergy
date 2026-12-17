@@ -6,6 +6,7 @@ import com.itmecasey.arc_energy.machine.ArcBlockEntity;
 import com.itmecasey.barelycore.api.inventory.MenuTransfers;
 import com.itmecasey.barelycore.api.inventory.PlayerInventorySlots;
 import com.itmecasey.barelycore.api.inventory.SlotRange;
+import com.itmecasey.barelycore.api.layout.UpgradeStripLayout;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -18,6 +19,14 @@ import net.minecraft.world.item.ItemStack;
 
 /** One menu for every Arc Energy screen; the kind says which slots it has. */
 public class ArcMenu extends AbstractContainerMenu {
+    public static final int WIDTH = 206;
+    public static final int LIFT = UpgradeStripLayout.Y;
+
+    /** The chip slots, in a window a few pixels clear of the panel's right edge. */
+    public static UpgradeStripLayout strip(Kind kind) {
+        return new UpgradeStripLayout(WIDTH + 4, kind.chips.length);
+    }
+
     public final Kind kind;
     private final Container container;
     private final ContainerData data;
@@ -39,8 +48,8 @@ public class ArcMenu extends AbstractContainerMenu {
         };
         for (int i = 0; i < kind.slots(); i++) {
             int index = i;
-            int x = i < kind.plain ? plain[i][0] : 182;
-            int y = i < kind.plain ? plain[i][1] : 30 + (i - kind.plain) * 20;
+            int x = i < kind.plain ? plain[i][0] : strip(kind).slot(i - kind.plain).x() + 1;
+            int y = i < kind.plain ? plain[i][1] : strip(kind).slot(i - kind.plain).y() + 1 - LIFT;
             addSlot(new Slot(container, i, x, y) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {

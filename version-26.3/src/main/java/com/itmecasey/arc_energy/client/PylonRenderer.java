@@ -95,6 +95,11 @@ public final class PylonRenderer implements BlockEntityRenderer<PylonBlockEntity
         q.color = color;
     }
 
+    // no @Override: only NeoForge has this on the renderer
+    public net.minecraft.world.phys.AABB getRenderBoundingBox(PylonBlockEntity pylon) {
+        return pylon.getRenderBoundingBox();
+    }
+
     @Override
     public boolean shouldRenderOffScreen() {
         return true;

@@ -36,8 +36,13 @@ public class ControllerBlock extends PartBlock implements EntityBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!level.isClientSide() && level.getBlockEntity(pos) instanceof ArcBlockEntity entity) {
-            Menus.open((ServerPlayer) player, entity);
+        if (!level.isClientSide() && level.getBlockEntity(pos) instanceof ControllerBlockEntity entity) {
+            if (entity.formed()) {
+                Menus.open((ServerPlayer) player, entity);
+            } else {
+                // what is wrong with the box, not a hint
+                ((ServerPlayer) player).sendOverlayMessage(net.minecraft.network.chat.Component.translatable("status.arc_energy." + entity.stat(2)));
+            }
         }
         return InteractionResult.SUCCESS;
     }

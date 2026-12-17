@@ -6,6 +6,8 @@ import com.itmecasey.barelycore.api.client.Canvas;
 import com.itmecasey.barelycore.api.client.screen.CoreContainerScreen;
 import com.itmecasey.barelycore.api.client.widget.Gauge;
 import com.itmecasey.barelycore.api.client.widget.ProgressBar;
+import com.itmecasey.barelycore.api.client.widget.UpgradeStrip;
+import com.itmecasey.arcdriller.Augments;
 import com.itmecasey.barelycore.api.theme.Theme.Color;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
@@ -24,13 +26,23 @@ public class ArcScreen extends CoreContainerScreen<ArcMenu> {
     private ProgressBar fuel;
 
     public ArcScreen(ArcMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, 206, 166);
+        super(menu, inventory, title, ArcMenu.WIDTH, 166);
     }
 
     @Override
     protected void initWidgets() {
         gauge = addRenderableWidget(new Gauge(panelLeft() + 10, panelTop() + 20, 14, 52, Component.translatable("gui.arc_energy.energy"), "FE"));
         Kind kind = menu.kind;
+        if (kind.chips.length > 0) {
+            java.util.List<ItemStack> icons = new java.util.ArrayList<>();
+            for (String chip : kind.chips) {
+                icons.add(new ItemStack(Augments.chip(chip)));
+            }
+            UpgradeStrip strip = new UpgradeStrip(panelLeft(), panelTop() - ArcMenu.LIFT, ArcMenu.strip(kind),
+                    i -> menu.slots.get(kind.plain + i).hasItem(), icons);
+            addRenderableOnly(strip);
+            addExtraArea(strip::area);
+        }
         if (kind == Kind.PULVERIZER || kind == Kind.REFINER) {
             progress = addRenderableWidget(new ProgressBar(panelLeft() + (kind == Kind.PULVERIZER ? 70 : 78), panelTop() + 58, 30, 6,
                     Component.translatable("gui.arc_energy.progress")));
@@ -76,10 +88,6 @@ public class ArcScreen extends CoreContainerScreen<ArcMenu> {
             canvas.text(Component.translatable("status.arc_energy." + menu.stat(2)), x + 34, y + 42, menu.stat(2) == 0 ? text : 0xFFE8742C);
             canvas.text(Component.translatable("gui.arc_energy.range", menu.stat(1)), x + 34, y + 52, muted);
             canvas.text(Component.translatable("gui.arc_energy.links", menu.stat(6), menu.stat(3)), x + 34, y + 62, muted);
-        }
-        for (int i = kind.plain; i < kind.slots(); i++) {
-            Slot slot = menu.slots.get(i);
-            canvas.outline(x + slot.x - 1, y + slot.y - 1, 18, 18, 0x80808080);
         }
     }
 
