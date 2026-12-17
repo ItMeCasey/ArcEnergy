@@ -30,6 +30,29 @@ def kind(face, u, v):
     return PLATE
 
 
+CUT = 0.5   # how much of the outer corner of each corner coil piece is cut away, leaving a diagonal face
+
+
+def coil_cells():
+    """The eight coil pieces as outlines in plan (x, z): squares along the ring, and in each corner a square with its outer corner cut off."""
+    cells = []
+    for x in range(1, 4):
+        for z in range(1, 4):
+            if x == 2 and z == 2:
+                continue
+            pts = [(x, z), (x + 1, z), (x + 1, z + 1), (x, z + 1)]
+            if (x, z) in ((1, 1), (3, 1), (1, 3), (3, 3)):
+                cx = x if x == 1 else x + 1       # the outer corner of the cell
+                cz = z if z == 1 else z + 1
+                i = pts.index((cx, cz))
+                prev, nxt = pts[i - 1], pts[(i + 1) % 4]
+                def toward(a, b):
+                    return (a[0] + (b[0] - a[0]) * CUT, a[1] + (b[1] - a[1]) * CUT)
+                pts = pts[:i] + [toward((cx, cz), prev), toward((cx, cz), nxt)] + pts[i + 1:]
+            cells.append(((x, z), pts))
+    return cells
+
+
 def roof_kind(x, z):
     return VENT if x in (0, 4) or z in (0, 4) or (x == 2 and z == 2) else PLATE
 
@@ -91,15 +114,21 @@ def iso(frame=AMBER, name="view_iso.png"):
             od.polygon([P(x, H_, z), P(x + 1, H_, z), P(x + 1, H_, z + 1), P(x, H_, z + 1)], fill=roof_kind(x, z) + (255,), outline=(160, 164, 176, 255))
     out = Image.alpha_composite(base, over)
     cd = ImageDraw.Draw(out)
-    TOP = COIL + (255,); LEFT = (160, 92, 50, 255); RIGHT = (120, 66, 36, 255); EDGE = (250, 190, 130, 255)
-    for x in range(1, 4):
-        for z in range(1, 4):
-            if x == 2 and z == 2:
+    TOP = COIL + (255,); EDGE = (250, 190, 130, 255)
+    # back to front, so nearer pieces cover farther ones; a side face is drawn only when it turns toward the camera
+    for (x, z), pts in sorted(coil_cells(), key=lambda c: c[0][0] + c[0][1]):
+        y0, y1 = H_, H_ + 1
+        n = len(pts)
+        for i in range(n):
+            (ax, az), (bx, bz) = pts[i], pts[(i + 1) % n]
+            ex, ez = bx - ax, bz - az
+            nx, nz = ez, -ex                       # outward normal of this edge (the polygon runs clockwise from above)
+            if nx + nz <= 1e-9:
                 continue
-            y = H_
-            cd.polygon([P(x, y + 1, z), P(x + 1, y + 1, z), P(x + 1, y + 1, z + 1), P(x, y + 1, z + 1)], fill=TOP, outline=EDGE)
-            cd.polygon([P(x, y, z + 1), P(x + 1, y, z + 1), P(x + 1, y + 1, z + 1), P(x, y + 1, z + 1)], fill=LEFT, outline=EDGE)
-            cd.polygon([P(x + 1, y, z), P(x + 1, y, z + 1), P(x + 1, y + 1, z + 1), P(x + 1, y + 1, z)], fill=RIGHT, outline=EDGE)
+            light = 0.62 + 0.38 * (nz / math.hypot(nx, nz) if nz > 0 else 0.0)
+            col = tuple(int(c * light) for c in COIL) + (255,)
+            cd.polygon([P(ax, y0, az), P(bx, y0, bz), P(bx, y1, bz), P(ax, y1, az)], fill=col, outline=EDGE)
+        cd.polygon([P(px, y1, pz) for px, pz in pts], fill=TOP, outline=EDGE)
     pillar(cd, 5, 5)
     out.convert("RGB").save(os.path.join(OUT, name))
 
@@ -143,11 +172,8 @@ def topdown():
     for x in range(5):
         for z in range(5):
             d.rectangle((ox + x * S3, oy + z * S3, ox + x * S3 + S3, oy + z * S3 + S3), fill=roof_kind(x, z), outline=G)
-    for x in range(1, 4):
-        for z in range(1, 4):
-            if x == 2 and z == 2:
-                continue
-            d.rectangle((ox + x * S3 + 6, oy + z * S3 + 6, ox + x * S3 + S3 - 6, oy + z * S3 + S3 - 6), fill=COIL, outline=(250, 190, 130))
+    for _, pts in coil_cells():
+        d.polygon([(ox + px * S3, oy + pz * S3) for px, pz in pts], fill=COIL, outline=(250, 190, 130))
     for cx in (0, 5):
         for cz in (0, 5):
             px, pz = ox + cx * S3, oy + cz * S3

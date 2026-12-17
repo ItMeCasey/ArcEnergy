@@ -13,5 +13,6 @@ Worked out one step at a time on a 5 x 5 x 9 reactor, drawn as a gray wireframe 
 9. Pillars: the four vertical corner columns, the full 9 rows, half a block thick each, centred on the corner line (confirmed by Casey): half of each pillar's width is inside the box and half outside. The bottom block and the top block of each pillar are twice as wide (a full block, still centred on the corner). Their height is confirmed too: the 9 body rows, ending where the coil row starts.
 10. The bottom: panels (plates) round the outside; the middle 3 x 3 is checkered, vents and plates alternating, with a vent in each corner and in the middle of that 3 x 3.
 11. The window frame is drawn inside the glass area, along its edge: amber on the reactor, cyan on the capacitor.
+12. The coil ring's four corner pieces are diagonal: each corner block has its outer corner cut off, half a block each way, leaving a diagonal face.
 
 More is added only when Casey says so.
