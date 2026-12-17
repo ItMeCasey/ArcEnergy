@@ -145,7 +145,7 @@ public final class ModContent {
         return entity("pylon_base", PylonBlockEntity::new);
     }
 
-    public static BlockEntityType<?> type(String name) {
+    public static BlockEntityType<?> entityType(String name) {
         return switch (name) {
             case "arc_pulverizer" -> pulverizerType();
             case "resonance_refiner" -> refinerType();
