@@ -10,6 +10,6 @@ Worked out one step at a time on a 5 x 5 x 9 reactor, drawn as a gray wireframe 
 6. Every other block on the sides is a plate.
 7. The top: the outside ring of blocks and the very middle block are vents; the rest are plates.
 8. One more row on top for the coil, above the 9 rows of the body. Drawn as a ring of eight blocks round the middle (still to be confirmed).
-9. Pillars: the four vertical corner columns, the full 9 rows, half a block thick each, centred on the corner line (confirmed by Casey): half of each pillar's width is inside the box and half outside.
+9. Pillars: the four vertical corner columns, the full 9 rows, half a block thick each, centred on the corner line (confirmed by Casey): half of each pillar's width is inside the box and half outside. Their height is confirmed too: the 9 body rows, ending where the coil row starts.
 
 More is added only when Casey says so.
