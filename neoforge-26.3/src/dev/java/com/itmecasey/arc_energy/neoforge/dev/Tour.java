@@ -305,20 +305,17 @@ public final class Tour {
         then(10, () -> onServer(player -> Menus.open(player, (ArcBlockEntity) player.level().getBlockEntity(new BlockPos(8, g, 12)))));
         shot(50, "15_gui_pulverizer");
         then(5, () -> Minecraft.getInstance().player.closeContainer());
-        then(5, () -> camera("5.5 " + (g + 4) + " -16 0 12"));
-        shot(120, "01_reactor_front");
-        then(5, () -> camera("9 " + (g + 2) + " 8 0 10"));
-        shot(40, "08_machines");
-        then(5, () -> camera("22.5 " + (g + 6) + " 12 0 12"));
-        shot(80, "09_pylons");
-        then(5, () -> camera("20.5 " + (g + 10) + " 12 0 4"));
-        then(1, () -> onServer(player -> {
-            for (int x : new int[] {0, 18, 40}) {
-                PylonBlockEntity p = (PylonBlockEntity) player.level().getBlockEntity(new BlockPos(x, g, 30));
-                System.out.println("ARC-ENERGY-TOUR pylon " + x + " energy=" + p.energy() + " active=" + p.active() + " links=" + p.links().size() + " masts=" + p.masts());
-            }
-        }));
-        shot(60, "12_pylons_arcs");
+        // the reference's angle: from a corner, above, looking down at the front and the left side
+        then(5, () -> camera("-9 " + (g + 12) + " -9 -45 30"));
+        shot(150, "01_reference_angle");
+        then(5, () -> camera("-3 " + (g + 4) + " -6 -30 12"));
+        shot(60, "02_close_corner");
+        then(5, () -> camera("5.5 " + (g + 6) + " -13 0 20"));
+        shot(60, "03_front");
+        then(5, () -> Minecraft.getInstance().stop());
+    }
+
+    private static void unusedTail() {
         then(10, () -> onServer(player -> {
             var inventory = player.getInventory();
             inventory.clearContent();

@@ -55,8 +55,8 @@ public final class StructureRenderer implements BlockEntityRenderer<ControllerBl
         }
         poseStack.pushPose();
         poseStack.translate(state.origin.getX(), state.origin.getY(), state.origin.getZ());
-        RenderType solid = RenderTypes.entityCutout(ATLAS);
-        RenderType glass = RenderTypes.entityTranslucent(ATLAS);
+        RenderType solid = RenderTypes.entityCutoutCull(ATLAS);
+        RenderType glass = RenderTypes.entityTranslucentCull(ATLAS);
         collector.submitCustomGeometry(poseStack, solid, (pose, buffer) -> {
             Quads quads = new Quads(pose, buffer, state.lightCoords);
             StructureDraw.draw(quads, state.shape, state.time);

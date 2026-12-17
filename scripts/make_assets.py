@@ -446,55 +446,58 @@ def clear_glass(n):
 
 
 def seamless_band(n, seed="sband"):
-    """A brass strip that runs on without a break: rivets every half block, no outline at the tile edge."""
+    """A brass strip that runs on without a break: a bright top edge, a dark lower edge, studs along the middle."""
     img = Image.new("RGBA", (n, n))
     r = rng(seed)
     px = img.load()
     for y in range(n):
         for x in range(n):
-            lit = 1.25 if y < 3 else 0.7 if y >= n - 3 else 1.0
+            lit = 1.4 if y < 3 else 1.15 if y < 6 else 0.62 if y >= n - 3 else 0.82 if y >= n - 6 else 1.0
             c = shade(BRASS, lit)
             px[x, y] = tuple(max(0, min(255, v + r.randint(-5, 5))) for v in c) + (255,)
-    for x in (4, 20):
-        px[x, n // 2] = shade(BRASS, 1.5) + (255,)
-        px[x + 1, n // 2 + 1] = shade(BRASS, 0.5) + (255,)
+    for x in (3, 11, 19, 27):
+        for dx, dy, f in ((0, 0, 1.6), (1, 0, 1.2), (0, 1, 0.9), (1, 1, 0.45)):
+            px[x + dx, n // 2 - 1 + dy] = shade(BRASS, f) + (255,)
     return img
 
 
 def seamless_vent(n, seed="svent"):
-    """Slats that run across tile edges."""
+    """Slats that run across tile edges, each with a bright lower lip."""
     img = Image.new("RGBA", (n, n))
-    fill(img, (0, 0, n, n), shade(METAL, 0.8), grain=4, seed=seed)
+    fill(img, (0, 0, n, n), shade(METAL, 0.9), grain=4, seed=seed)
     px = img.load()
     for y in range(n):
         for x in range(n):
-            if y % 8 in (2, 3, 4):
-                px[x, y] = BLACK + (255,)
+            if y % 8 in (1, 2, 3, 4):
+                px[x, y] = (6, 7, 10, 255)
             elif y % 8 == 5:
-                px[x, y] = shade(METAL, 1.35) + (255,)
+                px[x, y] = shade(METAL, 1.9) + (255,)
     return img
 
 
 def seamless_truss(n, seed="struss"):
-    """A lattice whose lines meet at the tile corners, so neighbors join into one diamond pattern."""
+    """A lattice with two crossings a block, lines meeting at the tile edges so neighbors join into one diamond pattern."""
     img = Image.new("RGBA", (n, n))
-    fill(img, (0, 0, n, n), DARK, grain=3, seed=seed)
+    fill(img, (0, 0, n, n), (20, 21, 27), grain=2, seed=seed)
     d = ImageDraw.Draw(img)
-    for off in (0, 1):
-        d.line((0, off, n - 1 - off, n - 1), fill=TRIM + (255,))
-        d.line((off, 0, n - 1, n - 1 - off), fill=TRIM + (255,))
-        d.line((0, n - 1 - off, n - 1 - off, 0), fill=TRIM + (255,))
-        d.line((off, n - 1, n - 1, off), fill=TRIM + (255,))
+    line = (112, 118, 132, 255)
+    half = n // 2
+    for ox in (0, half):
+        for oy in (0, half):
+            d.line((ox, oy, ox + half - 1, oy + half - 1), fill=line)
+            d.line((ox + half - 1, oy, ox, oy + half - 1), fill=line)
+            d.line((ox + 1, oy, ox + half - 1, oy + half - 2), fill=line)
+            d.line((ox + half - 2, oy, ox, oy + half - 2), fill=line)
     return img
 
 
 def seamless_trim(n, seed="strim"):
     img = Image.new("RGBA", (n, n))
-    fill(img, (0, 0, n, n), shade(METAL, 0.7), grain=4, seed=seed)
+    fill(img, (0, 0, n, n), shade(METAL, 0.95), grain=4, seed=seed)
     px = img.load()
     for x in range(n):
-        px[x, 0] = shade(METAL, 1.3) + (255,)
-        px[x, n - 1] = shade(METAL, 0.45) + (255,)
+        px[x, 0] = shade(METAL, 1.7) + (255,)
+        px[x, n - 1] = shade(METAL, 0.4) + (255,)
     return img
 
 

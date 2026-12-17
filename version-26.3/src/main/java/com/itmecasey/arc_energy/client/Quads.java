@@ -23,6 +23,8 @@ final class Quads {
     int color = 0xFFFFFFFF;
     /** Which pass this is: the clear glass goes in its own, translucent one. */
     boolean glassPass;
+    /** Draws the faces turned the other way, to show the inside of a wall. */
+    boolean flip;
 
     Quads(PoseStack.Pose pose, VertexConsumer out, int light) {
         this.pose = pose;
@@ -72,10 +74,18 @@ final class Quads {
                 float ue = u0 + TILE_U * (float) ea - PAD;
                 float vs = v0 + TILE_V * (float) (1 - eb) + PAD;
                 float ve = v0 + TILE_V - PAD;
-                vertex(ox, oy, oz, ua, ub, a, b, us, ve, n);
-                vertex(ox, oy, oz, ua, ub, a + ea, b, ue, ve, n);
-                vertex(ox, oy, oz, ua, ub, a + ea, b + eb, ue, vs, n);
-                vertex(ox, oy, oz, ua, ub, a, b + eb, us, vs, n);
+                int[] m = flip ? new int[] {-n[0], -n[1], -n[2]} : n;
+                if (!flip) {
+                    vertex(ox, oy, oz, ua, ub, a, b, us, ve, m);
+                    vertex(ox, oy, oz, ua, ub, a + ea, b, ue, ve, m);
+                    vertex(ox, oy, oz, ua, ub, a + ea, b + eb, ue, vs, m);
+                    vertex(ox, oy, oz, ua, ub, a, b + eb, us, vs, m);
+                } else {
+                    vertex(ox, oy, oz, ua, ub, a, b + eb, us, vs, m);
+                    vertex(ox, oy, oz, ua, ub, a + ea, b + eb, ue, vs, m);
+                    vertex(ox, oy, oz, ua, ub, a + ea, b, ue, ve, m);
+                    vertex(ox, oy, oz, ua, ub, a, b, us, ve, m);
+                }
             }
         }
     }

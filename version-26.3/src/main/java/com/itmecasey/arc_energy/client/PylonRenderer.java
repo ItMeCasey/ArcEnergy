@@ -39,7 +39,7 @@ public final class PylonRenderer implements BlockEntityRenderer<PylonBlockEntity
         if (state.masts == 0) {
             return;
         }
-        collector.submitCustomGeometry(poseStack, RenderTypes.entityCutout(StructureRenderer.ATLAS), (pose, buffer) -> {
+        collector.submitCustomGeometry(poseStack, RenderTypes.entityCutoutCull(StructureRenderer.ATLAS), (pose, buffer) -> {
             Quads q = new Quads(pose, buffer, state.lightCoords);
             tower(q, state.masts + 2, state.sending, state.time);
         });
