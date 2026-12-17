@@ -77,7 +77,12 @@ public class PylonBlock extends Block {
             return InteractionResult.PASS;
         }
         if (!level.isClientSide()) {
-            Menus.open((ServerPlayer) player, base);
+            if (base.masts() > 0) {
+                Menus.open((ServerPlayer) player, base);
+            } else {
+                // not a tower yet: say so instead of opening the screen
+                ((ServerPlayer) player).sendOverlayMessage(net.minecraft.network.chat.Component.translatable("status.arc_energy.2"));
+            }
         }
         return InteractionResult.SUCCESS;
     }
