@@ -1,0 +1,136 @@
+"""Cuts the block faces and item icons out of the Arc Energy asset pack and writes them as the mod's textures.
+
+Run after make_assets.py: python scripts/import_pack.py <unzipped pack folder>
+The sheets are found by what they hold, not by their file names (the pack's names are out of order). Boxes are in sheet pixels
+(2720 x 1530). Each crop is shrunk with a box filter to 32 x 32. Nothing from the pack is committed except these outputs.
+"""
+import os
+import sys
+
+import numpy as np
+from PIL import Image, ImageEnhance
+from scipy import ndimage
+
+PACK = sys.argv[1]
+ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "version-26.3", "src", "main", "resources", "assets", "arc_energy")
+SIZE = 32
+
+SHEETS = {
+    "ores": "02_texture_sheets/arc_energy_multiblock_parts_sheet.png",
+    "items": "02_texture_sheets/arc_energy_ores_and_crystals_sheet.png",
+    "parts": "02_texture_sheets/arc_energy_pylon_parts_sheet.png",
+    "machines": "03_items_and_emissives/arc_energy_items_4x3_sheet.png",
+}
+_cache = {}
+
+
+def sheet(name):
+    if name not in _cache:
+        _cache[name] = Image.open(os.path.join(PACK, SHEETS[name])).convert("RGBA")
+    return _cache[name]
+
+
+def cell(cx, cy, box):
+    """A box read off the 680-wide contact sheet, in sheet pixels."""
+    return tuple(int(v * 4) for v in (box[0] - cx, box[1] - cy, box[2] - cx, box[3] - cy))
+
+
+def scaled(box, f=1.056):
+    """A box read off the 2576-wide view of a sheet."""
+    return tuple(int(v * f) for v in box)
+
+
+def tile(name, box, size=SIZE):
+    return sheet(name).crop(box).resize((size, size), Image.BOX).convert("RGBA")
+
+
+def icon(box, size=SIZE):
+    """An item icon: cropped to what is drawn, centered on a square, shrunk."""
+    im = sheet("items").crop(box)
+    bbox = im.getchannel("A").point(lambda v: 255 if v > 40 else 0).getbbox()
+    im = im.crop(bbox)
+    side = max(im.size)
+    square = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+    square.paste(im, ((side - im.size[0]) // 2, (side - im.size[1]) // 2))
+    return square.resize((size, size), Image.BOX)
+
+
+def save(img, *path):
+    full = os.path.join(ASSETS, "textures", *path)
+    os.makedirs(os.path.dirname(full), exist_ok=True)
+    img.save(full)
+
+
+def tint(img, f):
+    return ImageEnhance.Brightness(img).enhance(f)
+
+
+def main():
+    # block faces
+    m = lambda b, row: cell(680, 510, b)
+    machines = {}
+    for kind, y in (("pulverizer", 532), ("refiner", 659), ("controller", 785)):
+        for face, x in (("front", 852), ("side", 977), ("top", 1102), ("side2", 1227)):
+            machines[f"{kind}_{face}"] = tile("machines", cell(680, 510, (x, y, x + 86, y + 86)))
+    for name, img in machines.items():
+        if not name.startswith("controller"):
+            save(img, "block", name + ".png")
+    parts = {
+        "bus": tile("parts", cell(680, 255, (977, 280, 1063, 362))),
+        "casing": tile("parts", cell(680, 255, (1222, 280, 1308, 362))),
+        "coil": tile("parts", cell(680, 255, (983, 410, 1058, 485))),
+        "ring": tile("parts", cell(680, 255, (1102, 404, 1188, 490))),
+        "port": tile("parts", cell(680, 255, (1102, 280, 1188, 362))),
+    }
+    save(parts["casing"], "block", "reactor_casing.png")
+    save(parts["bus"], "block", "matrix_bus.png")
+    save(parts["coil"], "block", "coil_core.png")
+    save(parts["port"], "block", "pylon_base.png")
+    save(parts["coil"], "block", "pylon_mast.png")
+    save(parts["ring"], "block", "pylon_crown.png")
+    save(parts["ring"], "block", "stabilizer_frame.png")
+    glass = Image.new("RGBA", (SIZE, SIZE), (150, 215, 235, 14))
+    corners = parts["casing"]
+    for box in ((0, 0, 8, 8), (24, 0, 32, 8), (0, 24, 8, 32), (24, 24, 32, 32)):
+        glass.paste(corners.crop(box), box[:2])
+    save(glass, "block", "arc_glass.png")
+    save(machines["controller_front"], "block", "reactor_controller.png")
+    save(machines["controller_side"], "block", "capacitor_controller.png")
+
+    # ores: the dark variants, which every ore on the sheet has
+    ores = {"astrite_ore": (1332, 45, 1627, 340), "resonite_ore": (1332, 400, 1627, 693),
+            "voltite_ore": (950, 757, 1243, 1052), "heliox_ore": (950, 1115, 1243, 1410)}
+    for name, box in ores.items():
+        save(tile("ores", scaled(box)), "block", name + ".png")
+
+    # items, found as the sheet's connected pictures
+    a = np.array(sheet("items"))[:, :, 3]
+    lab, n = ndimage.label(ndimage.binary_dilation(a > 40, iterations=12))
+    found = [o for o in ndimage.find_objects(lab) if (o[0].stop - o[0].start) * (o[1].stop - o[1].start) > 8000]
+    boxes = sorted(((o[1].start, o[0].start, o[1].stop, o[0].stop) for o in found), key=lambda b: (b[1] // 400, b[0]))
+    names = ["raw_astrite", "raw_resonite", "astrite_dust", "resonite_dust", "voltite_crystal", "heliox_prism", "arc_alloy_ingot",
+             "charged_arc_fuel_rod", "depleted_resonance_slag", "arc_coil", "arc_plate", "arc_lens"]
+    for name, box in zip(names, boxes):
+        img = icon(box)
+        if name in ("astrite_dust", "resonite_dust", "voltite_crystal", "heliox_prism", "charged_arc_fuel_rod", "depleted_resonance_slag"):
+            save(img, "item", name + ".png")
+        if name == "arc_lens":
+            save(img, "item", "pylon_linker.png")
+        if name == "arc_plate":
+            plate = tile("items", box)
+        if name == "arc_coil":
+            coil_icon = img
+
+    # the atlas the formed machines are drawn from: pack tiles for plates, ribs, pipes and the console
+    atlas_path = os.path.join(ASSETS, "textures", "entity", "structure.png")
+    atlas = Image.open(atlas_path).convert("RGBA")
+    put = {0: parts["casing"], 1: plate, 2: tint(parts["casing"], 0.7), 4: parts["coil"], 5: tint(parts["casing"], 0.92),
+           10: machines["controller_front"], 11: machines["pulverizer_side2"], 13: tint(parts["casing"], 0.8),
+           14: tint(parts["casing"], 0.65), 15: tint(parts["casing"], 1.12)}
+    for index, img in put.items():
+        atlas.paste(img, ((index % 4) * 32, (index // 4) * 32))
+    atlas.save(atlas_path)
+    print("wrote", len(names), "items, the block faces and the atlas")
+
+
+main()

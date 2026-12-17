@@ -40,7 +40,7 @@ public class ArcMenu extends AbstractContainerMenu {
         for (int i = 0; i < kind.slots(); i++) {
             int index = i;
             int x = i < kind.plain ? plain[i][0] : 182;
-            int y = i < kind.plain ? plain[i][1] : 8 + (i - kind.plain) * 20;
+            int y = i < kind.plain ? plain[i][1] : 30 + (i - kind.plain) * 20;
             addSlot(new Slot(container, i, x, y) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {

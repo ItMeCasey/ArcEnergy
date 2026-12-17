@@ -35,7 +35,9 @@ final class StructureDraw {
         wall(q, s, Direction.SOUTH, WALL, 0.8, top);
         wall(q, s, Direction.WEST, WALL, 0.8, top);
         wall(q, s, Direction.EAST, WALL, 0.8, top);
-        q.inside(WALL + 0.02, 0.8, WALL + 0.02, w - WALL - 0.02, top, d - WALL - 0.02, Quads.DARK, 2);
+        // only the floor and the ceiling: a closed box of dark faces would sit right behind every window
+        q.side(4, WALL, 0.8, WALL, w - WALL, 0.81, d - WALL, Quads.DARK, 2);
+        q.side(5, WALL, top - 0.01, WALL, w - WALL, top, d - WALL, Quads.DARK, 2);
 
         // corner pillars with a copper inlay
         for (int cx = 0; cx < 2; cx++) {

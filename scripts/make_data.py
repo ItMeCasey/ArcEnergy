@@ -40,19 +40,23 @@ def machine(kind, name, ingredients, result, count, energy, time):
 
 
 def block_loot(name, drop=None, fortune=False, count=None):
+    """26.x loot format: an entry has `condition` and `modifier`, and conditions say `type`."""
     entry = {"type": "minecraft:item", "name": item(drop or name)}
     funcs = []
     if count:
-        funcs.append({"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": count[0], "max": count[1]}})
+        funcs.append({"type": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": count[0], "max": count[1]}})
     if fortune:
-        funcs.append({"function": "minecraft:apply_bonus", "enchantment": "minecraft:fortune", "formula": "minecraft:ore_drops"})
+        funcs.append({"type": "minecraft:apply_bonus", "enchantment": "minecraft:fortune", "formula": "minecraft:ore_drops"})
+    funcs.append({"type": "minecraft:explosion_decay"})
     if funcs:
-        entry["functions"] = funcs
-    pool = {"rolls": 1, "bonus_rolls": 0, "entries": [entry], "conditions": [{"condition": "minecraft:survives_explosion"}]}
+        entry["modifier"] = {"type": "minecraft:sequence", "functions": funcs}
+    pool = {"rolls": 1, "bonus_rolls": 0, "entries": [entry], "condition": {"type": "minecraft:survives_explosion"}}
     if fortune:
-        silk = {"type": "minecraft:item", "name": item(name), "conditions": [{"condition": "minecraft:match_tool", "predicate": {
-            "predicates": {"minecraft:enchantments": [{"enchantments": "minecraft:silk_touch", "levels": {"min": 1}}]}}}]}
+        silk = {"type": "minecraft:item", "name": item(name), "condition": {"type": "minecraft:match_tool", "predicate": {
+            "predicates": {"minecraft:enchantments": [{"enchantments": "minecraft:silk_touch", "levels": {"min": 1}}]}}}}
         pool["entries"] = [{"type": "minecraft:alternatives", "children": [silk, entry]}]
+    else:
+        entry.pop("modifier")
     write({"type": "minecraft:block", "pools": [pool], "random_sequence": f"{MOD}:blocks/{name}"}, MOD, "loot_table", "blocks", name + ".json")
 
 

@@ -48,8 +48,8 @@ final class PylonArcs {
         }
         Vec3 from = Vec3.atCenterOf(pylon.crown()).add(0, 0.45, 0);
         Vec3 to = Vec3.atCenterOf(target);
-        ArcEffectsClient.show(id, ArcEffects.beam("line", "lightning").color(0x28D8FF).colors(0x0B4FD0, 0x28C8FF, 0xD8F6FF)
-                .arcColors(0x1878FF, 0xD8F6FF).width(0.9f).light(6).from(Anchor.at(from)).to(Anchor.at(to)).life(0).silent());
+        ArcEffectsClient.show(id, ArcEffects.beam("chain", "lightning").color(0x28D8FF).colors(0x0B4FD0, 0x28C8FF, 0xD8F6FF)
+                .arcColors(0x1878FF, 0xD8F6FF).width(1.8f).light(8).from(Anchor.at(from)).to(Anchor.at(to)).life(0).silent());
         SHOWN.put(key, new Arc(id, pylon, index, look));
     }
 

@@ -10,11 +10,9 @@
           "name": "arc_energy:pylon_base"
         }
       ],
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        }
-      ]
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      }
     }
   ],
   "random_sequence": "arc_energy:blocks/pylon_base"

@@ -147,15 +147,15 @@ def glow(n, color, seed="glow"):
 
 
 def glass(n, seed="glass"):
-    img = Image.new("RGBA", (n, n), (150, 215, 235, 70))
+    img = Image.new("RGBA", (n, n), (150, 215, 235, 6))
     d = img.load()
     for i in range(n):
-        d[i, 0] = (200, 240, 250, 190)
-        d[0, i] = (200, 240, 250, 190)
-        d[i, n - 1] = (90, 150, 170, 190)
-        d[n - 1, i] = (90, 150, 170, 190)
+        d[i, 0] = (200, 240, 250, 60)
+        d[0, i] = (200, 240, 250, 60)
+        d[i, n - 1] = (90, 150, 170, 60)
+        d[n - 1, i] = (90, 150, 170, 60)
     for k in range(n // 4, n * 3 // 4):
-        d[k, n - 1 - k] = (235, 250, 255, 140)
+        d[k, n - 1 - k] = (235, 250, 255, 40)
     return img
 
 
@@ -438,6 +438,12 @@ def pylon_models():
     return {"pylon_base": elements_model(base, t), "pylon_mast": elements_model(mast, t), "pylon_crown": elements_model(crown, t)}
 
 
+def pack_machine_model(kind):
+    face = lambda n: f"{MOD}:block/{kind}_{n}"
+    return {"parent": "minecraft:block/cube", "textures": {"north": face("front"), "south": face("side"), "east": face("side2"), "west": face("side"),
+            "up": face("top"), "down": face("side"), "particle": face("side")}}
+
+
 def machine_model(kind):
     t = {"side": f"{MOD}:block/{kind}_side", "front": f"{MOD}:block/{kind}_front", "top": f"{MOD}:block/{kind}_top", "particle": f"{MOD}:block/{kind}_side"}
     parts = [box([0, 0, 0], [16, 2, 16], "side"), box([1, 2, 1], [15, 13, 15], "side"),
@@ -484,8 +490,8 @@ def main():
                  "matrix_bus", "reactor_controller", "capacitor_controller"):
         models[name] = cube(name)
     models["arc_glass"]["render_type"] = "minecraft:translucent"
-    models["arc_pulverizer"] = machine_model("pulverizer")
-    models["resonance_refiner"] = machine_model("refiner")
+    models["arc_pulverizer"] = pack_machine_model("pulverizer")
+    models["resonance_refiner"] = pack_machine_model("refiner")
     models.update(pylon_models())
     for name, model in models.items():
         write(model, "models", "block", name + ".json", base=ASSETS)

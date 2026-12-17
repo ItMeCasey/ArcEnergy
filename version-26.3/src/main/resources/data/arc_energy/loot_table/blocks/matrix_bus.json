@@ -10,11 +10,9 @@
           "name": "arc_energy:matrix_bus"
         }
       ],
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        }
-      ]
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      }
     }
   ],
   "random_sequence": "arc_energy:blocks/matrix_bus"
