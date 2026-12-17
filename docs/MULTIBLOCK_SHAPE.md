@@ -16,5 +16,6 @@ Worked out one step at a time on a 5 x 5 x 9 reactor, drawn as a gray wireframe 
 12. The coil ring's four corner pieces are diagonal: each corner block has its outer corner cut off, half a block each way, leaving a diagonal face.
 13. The size. A reactor can only be an odd size in width and depth (5, 7, 9, 11 and so on), never even, so the middle column is always one block. The height may be any number of rows. The smallest is 5 x 5 x 5.
 14. The inside. The interior is at least 3 x 3 x 3. Counting out from the exact middle, a coil core goes wherever both the column offset and the row offset are even (every other column); a stabilizer frame goes wherever both are odd; every other place is empty. A coil core may touch the floor and the ceiling but never one of the four walls, so a coil that would land against a wall is left empty. In the 5 x 5 x 5 minimum that is one coil in the middle and a stabilizer in each corner column. The same layout runs through every layer, floor to ceiling.
+15. The capacitor follows exactly the same rules as the reactor (size, shape, inside layout). Only its colors differ: cyan window frame, and its own accent colors.
 
 More is added only when Casey says so.
