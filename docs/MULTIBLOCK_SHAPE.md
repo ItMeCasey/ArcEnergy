@@ -8,5 +8,6 @@ Worked out one step at a time on a 5 x 5 x 9 reactor, drawn as a gray wireframe 
 4. Buses can go anywhere on the 2nd level: any block of that row on any of the four sides. Two next to the controller is only an example.
 5. The bottom row is vents: the middle three blocks on every side.
 6. Every other block on the sides is a plate.
+7. The top: the outside ring of blocks and the very middle block are vents; the rest are plates.
 
 More is added only when Casey says so.
