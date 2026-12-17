@@ -66,6 +66,8 @@ repositories {
             content { includeGroup 'curse.maven'; includeGroup 'me.shedaniel.cloth' }
         }
     }
+    // cursemaven is only the backup: our own Maven comes first for the same group
+    maven { name = 'Cursemaven (fallback)'; url = 'https://cursemaven.com'; content { includeGroup 'curse.maven' } }
 }
 
 dependencies {
