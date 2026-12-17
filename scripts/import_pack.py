@@ -40,8 +40,13 @@ def scaled(box, f=1.056):
     return tuple(int(v * f) for v in box)
 
 
-def tile(name, box, size=SIZE):
-    return sheet(name).crop(box).resize((size, size), Image.BOX).convert("RGBA")
+def tile(name, box, size=SIZE, inset=0.045):
+    """A block face: the box shrunk a little so the sheet's border and background stay out, then made fully opaque."""
+    x0, y0, x1, y1 = box
+    dx, dy = (x1 - x0) * inset, (y1 - y0) * inset
+    img = sheet(name).crop((int(x0 + dx), int(y0 + dy), int(x1 - dx), int(y1 - dy))).resize((size, size), Image.BOX).convert("RGBA")
+    img.putalpha(255)
+    return img
 
 
 def icon(box, size=SIZE):
@@ -52,7 +57,11 @@ def icon(box, size=SIZE):
     side = max(im.size)
     square = Image.new("RGBA", (side, side), (0, 0, 0, 0))
     square.paste(im, ((side - im.size[0]) // 2, (side - im.size[1]) // 2))
-    return square.resize((size, size), Image.BOX)
+    # nearest, not a filter: the pack's pixels are big, so one sample per output pixel keeps them hard
+    small = square.resize((size, size), Image.NEAREST)
+    alpha = small.getchannel("A").point(lambda v: 255 if v > 127 else 0)
+    small.putalpha(alpha)
+    return small
 
 
 def save(img, *path):
@@ -85,6 +94,8 @@ def main():
     save(parts["casing"], "block", "reactor_casing.png")
     save(parts["bus"], "block", "matrix_bus.png")
     save(parts["coil"], "block", "coil_core.png")
+    save(parts["ring"], "block", "coil_core_top.png")
+    save(tint(parts["casing"], 0.85), "block", "matrix_bus_top.png")
     save(parts["port"], "block", "pylon_base.png")
     save(parts["coil"], "block", "pylon_mast.png")
     save(parts["ring"], "block", "pylon_crown.png")
@@ -95,7 +106,9 @@ def main():
         glass.paste(corners.crop(box), box[:2])
     save(glass, "block", "arc_glass.png")
     save(machines["controller_front"], "block", "reactor_controller.png")
-    save(machines["controller_side"], "block", "capacitor_controller.png")
+    # the capacitor is violet and amber where the reactor is cyan and brass: red and blue swapped
+    swap = lambda im: Image.merge("RGBA", (im.getchannel("B"), im.getchannel("G"), im.getchannel("R"), im.getchannel("A")))
+    save(swap(machines["controller_front"]), "block", "capacitor_controller.png")
 
     # ores: the dark variants, which every ore on the sheet has
     ores = {"astrite_ore": (1332, 45, 1627, 340), "resonite_ore": (1332, 400, 1627, 693),
@@ -114,8 +127,6 @@ def main():
         img = icon(box)
         if name in ("astrite_dust", "resonite_dust", "voltite_crystal", "heliox_prism", "charged_arc_fuel_rod", "depleted_resonance_slag"):
             save(img, "item", name + ".png")
-        if name == "arc_lens":
-            save(img, "item", "pylon_linker.png")
         if name == "arc_plate":
             plate = tile("items", box)
         if name == "arc_coil":

@@ -374,6 +374,48 @@ def slag():
     item_icon("depleted_resonance_slag", draw)
 
 
+def linker_tool():
+    """A handheld linker: gunmetal grip, copper coil, a brass emitter head with a cyan tip, pixel by pixel on 32 x 32."""
+    img = Image.new("RGBA", (32, 32))
+    px = img.load()
+    def put(x, y, c):
+        if 0 <= x < 32 and 0 <= y < 32:
+            px[x, y] = tuple(c) + (255,)
+    # the shaft runs from the bottom left to the top right
+    for i in range(0, 19):
+        x, y = 6 + i, 25 - i
+        for w in (-1, 0, 1):
+            put(x + w, y, METAL if w == 0 else DARK)
+            put(x, y + w, METAL if w == 0 else DARK)
+        put(x, y - 1, shade(METAL, 1.4))
+    # the grip: ribbed, with a brass cap
+    for i in range(0, 7):
+        x, y = 4 + i, 27 - i
+        for w in (-1, 0, 1):
+            put(x + w, y, shade(TRIM, 0.7 if i % 2 else 1.0))
+            put(x, y + w, shade(TRIM, 0.7 if i % 2 else 1.0))
+    for dx, dy in ((2, 29), (3, 28), (3, 29), (2, 28)):
+        put(dx, dy, BRASS)
+    # the copper coil around the middle of the shaft
+    for i in range(9, 16):
+        x, y = 6 + i, 25 - i
+        c = COPPER if i % 2 else COPPER_D
+        for w in (-2, -1, 0, 1, 2):
+            put(x + w, y + w * 0 - 0, c) if False else None
+        put(x - 2, y, c); put(x + 2, y, c); put(x, y - 2, c); put(x, y + 2, c)
+        put(x - 1, y - 1, shade(c, 1.2)); put(x + 1, y + 1, shade(c, 0.8))
+    # the emitter head
+    for dx in range(-3, 4):
+        for dy in range(-3, 4):
+            if abs(dx) + abs(dy) <= 4:
+                put(25 + dx, 6 + dy, BRASS if abs(dx) + abs(dy) >= 3 else BLACK)
+    for dx, dy in ((0, 0), (1, 0), (0, 1), (-1, 0), (0, -1)):
+        put(25 + dx, 6 + dy, CYAN)
+    put(25, 6, CYAN_L)
+    put(26, 5, CYAN_L)
+    save(img, "textures", "item", "pylon_linker.png")
+
+
 def linker():
     def draw(d, img):
         d.line((3, 13, 10, 6), fill=METAL + (255,), width=3)
@@ -481,7 +523,7 @@ def main():
     crystal(AMBER, "heliox_prism", prism=True)
     rod()
     slag()
-    linker()
+    linker_tool()
     book()
 
     # block models
@@ -489,6 +531,8 @@ def main():
     for name in ("astrite_ore", "resonite_ore", "voltite_ore", "heliox_ore", "reactor_casing", "arc_glass", "coil_core", "stabilizer_frame",
                  "matrix_bus", "reactor_controller", "capacitor_controller"):
         models[name] = cube(name)
+    models["coil_core"] = {"parent": "minecraft:block/cube_column", "textures": {"end": f"{MOD}:block/coil_core_top", "side": f"{MOD}:block/coil_core"}}
+    models["matrix_bus"] = {"parent": "minecraft:block/cube_column", "textures": {"end": f"{MOD}:block/matrix_bus_top", "side": f"{MOD}:block/matrix_bus"}}
     models["arc_glass"]["render_type"] = "minecraft:translucent"
     models["arc_pulverizer"] = pack_machine_model("pulverizer")
     models["resonance_refiner"] = pack_machine_model("refiner")
@@ -508,7 +552,7 @@ def main():
 
     for item in ("astrite_dust", "resonite_dust", "charged_arc_fuel_rod", "voltite_crystal", "heliox_prism", "depleted_resonance_slag",
                  "pylon_linker", "guide_book"):
-        write({"parent": "minecraft:item/generated", "textures": {"layer0": f"{MOD}:item/{item}"}}, "models", "item", item + ".json", base=ASSETS)
+        write({"parent": "minecraft:item/handheld" if item == "pylon_linker" else "minecraft:item/generated", "textures": {"layer0": f"{MOD}:item/{item}"}}, "models", "item", item + ".json", base=ASSETS)
         write({"model": {"type": "minecraft:model", "model": f"{MOD}:item/{item}"}}, "items", item + ".json", base=ASSETS)
 
 
