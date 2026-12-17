@@ -11,6 +11,9 @@ W_, D_, H_ = 5, 5, 9
 G = (120, 124, 134)
 PLATE = (96, 100, 112); BLUE = (120, 200, 255); ORANGE = (255, 150, 40); GREEN = (90, 220, 120); VENT = (190, 110, 230); COIL = (214, 128, 70)
 PT = (86, 102, 180, 255); PL = (60, 72, 130, 255); PR = (44, 54, 100, 255); PE = (160, 176, 255, 255)
+AMBER = (240, 170, 50)   # the window frame: amber on the reactor, cyan on the capacitor
+CYAN = (46, 196, 214)
+FRAME = 0.14             # how thick the frame is, drawn inside the glass area
 SHAFT = 0.25      # half the width of the pillar between its two ends: the shaft is half a block thick
 END = 0.5         # half the width of its bottom and top block: twice as wide, one block thick, centred on the corner
 
@@ -40,7 +43,7 @@ def P(x, y, z):
     return ((x - z) * math.cos(ang) * S + 560, (x + z) * math.sin(ang) * S - y * S + 590)
 
 
-def iso():
+def iso(frame=AMBER, name="view_iso.png"):
     base = Image.new("RGBA", (1120, 1080), (24, 24, 28, 255))
     d = ImageDraw.Draw(base)
 
@@ -72,6 +75,17 @@ def iso():
             for v in range(H_):
                 c = kind(face, u, v)
                 od.polygon([P(*p) for p in side(face, u, v)], fill=c + (255,), outline=(160, 164, 176, 255))
+    def rect(face, u0, v0, u1, v1):
+        if face == "s":
+            return [(u0, v0, D_), (u1, v0, D_), (u1, v1, D_), (u0, v1, D_)]
+        return [(W_, v0, u0), (W_, v0, u1), (W_, v1, u1), (W_, v1, u0)]
+
+    # the window frame sits inside the glass area: four thin bars along its edge, in front of the glass
+    for face in "se":
+        u0, u1, v0, v1 = 1, 4, 2, 8
+        t = FRAME
+        for (a, b, c, e) in ((u0, v0, u1, v0 + t), (u0, v1 - t, u1, v1), (u0, v0, u0 + t, v1), (u1 - t, v0, u1, v1)):
+            od.polygon([P(*p) for p in rect(face, a, b, c, e)], fill=frame + (255,), outline=frame + (255,))
     for x in range(5):
         for z in range(5):
             od.polygon([P(x, H_, z), P(x + 1, H_, z), P(x + 1, H_, z + 1), P(x, H_, z + 1)], fill=roof_kind(x, z) + (255,), outline=(160, 164, 176, 255))
@@ -87,7 +101,7 @@ def iso():
             cd.polygon([P(x, y, z + 1), P(x + 1, y, z + 1), P(x + 1, y + 1, z + 1), P(x, y + 1, z + 1)], fill=LEFT, outline=EDGE)
             cd.polygon([P(x + 1, y, z), P(x + 1, y, z + 1), P(x + 1, y + 1, z + 1), P(x + 1, y + 1, z)], fill=RIGHT, outline=EDGE)
     pillar(cd, 5, 5)
-    out.convert("RGB").save(os.path.join(OUT, "view_iso.png"))
+    out.convert("RGB").save(os.path.join(OUT, name))
 
 
 # ---- front, straight on
@@ -102,6 +116,13 @@ def front():
             x0 = ox + u * S2
             y0 = oy + (H - 1 - v) * S2
             d.rectangle((x0, y0, x0 + S2, y0 + S2), fill=kind("s", u, v), outline=G)
+    t2 = int(FRAME * S2)
+    wx0, wx1 = ox + 1 * S2, ox + 4 * S2
+    wy0, wy1 = oy + (H - 1 - 7) * S2, oy + (H - 1 - 2) * S2 + S2
+    d.rectangle((wx0, wy0, wx1, wy0 + t2), fill=AMBER)
+    d.rectangle((wx0, wy1 - t2, wx1, wy1), fill=AMBER)
+    d.rectangle((wx0, wy0, wx0 + t2, wy1), fill=AMBER)
+    d.rectangle((wx1 - t2, wy0, wx1, wy1), fill=AMBER)
     for u in range(1, 4):
         d.rectangle((ox + u * S2, oy, ox + u * S2 + S2, oy + S2), fill=COIL, outline=(250, 190, 130))
     for cx in (0, 5):
@@ -138,5 +159,6 @@ def topdown():
 
 if __name__ == "__main__":
     iso()
+    iso(CYAN, "view_iso_capacitor.png")
     front()
     topdown()
