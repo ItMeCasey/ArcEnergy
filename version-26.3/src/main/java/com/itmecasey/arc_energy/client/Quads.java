@@ -10,11 +10,13 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
  */
 final class Quads {
     static final int PLATE = 0, VENT = 1, TRIM = 2, BAND = 3, COIL = 4, FOOT = 5, GLASS = 6, CYAN = 7, VIOLET = 8, DARK = 9, CONSOLE = 10,
-            PORT = 11, TRUSS = 12, PILLAR = 13, CAP = 14, AMBER = 15, CONSOLE2 = 16, PORT2 = 17, COIL_H = 18;
+            PORT = 11, TRUSS = 12, PILLAR = 13, CAP = 14, AMBER = 15, CONSOLE2 = 16, PORT2 = 17, COIL_H = 18,
+            C_BOTTOM = 20, C_BAND = 21, C_VENT_HALF = 22, C_PILLAR = 23, C_TRUSS = 24, C_CROSS = 25, C_VENT_SQUARE = 26, C_OCTAGON = 27,
+            C_OCTAGON_GOLD = 28, C_PLAIN = 29, C_BAND_CROSS = 30, C_VENT_BIG = 31, C_PIPE = 32;
     static final int FULL_BRIGHT = 15728880;
 
     private static final float TILE_U = 0.25F;
-    private static final float TILE_V = 0.2F;
+    private static final float TILE_V = 1F / 9F;
     private static final float PAD = 0.0015F;
 
     private final PoseStack.Pose pose;

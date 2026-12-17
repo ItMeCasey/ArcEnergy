@@ -171,6 +171,29 @@ def tint(img, f):
     return ImageEnhance.Brightness(img).enhance(f)
 
 
+CASING_SHEET = None
+
+
+def casing_tiles():
+    """The twelve full-block casing tiles Casey drew (a 5 + 4 + 4 grid), cut out whole: their edge details are meant to meet."""
+    sheet = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "reference", "casing_tiles_source.png")).convert("RGBA")
+    f = 1.056
+    cols = [(80, 444), (593, 957), (1104, 1472), (1618, 1983), (2130, 2496)]
+    rows = [(80, 443), (543, 909), (1005, 1369)]
+    names = {(0, 0): "plate_bottom", (0, 1): "band", (0, 2): "vent_half", (0, 3): "pillar", (0, 4): "truss",
+             (1, 0): "cross", (1, 1): "vent_square", (1, 2): "octagon", (1, 3): "octagon_gold",
+             (2, 0): "plain", (2, 1): "band_cross", (2, 2): "vent_big", (2, 3): "pipe"}
+    out = {}
+    for (r, c), name in names.items():
+        x0, x1 = cols[c]
+        y0, y1 = rows[r]
+        box = (int((x0 + 2) * f), int((y0 + 2) * f), int((x1 - 2) * f), int((y1 - 2) * f))
+        img = sheet.crop(box).resize((SIZE, SIZE), Image.BOX).convert("RGBA")
+        img.putalpha(255)
+        out[name] = img
+    return out
+
+
 def main():
     # block faces
     m = lambda b, row: cell(680, 510, b)
@@ -238,6 +261,9 @@ def main():
     # the atlas the formed machines are drawn from: pack tiles for plates, ribs, pipes and the console
     atlas_path = os.path.join(ASSETS, "textures", "entity", "structure.png")
     atlas = Image.open(atlas_path).convert("RGBA")
+    big = Image.new("RGBA", (128, 288))
+    big.paste(atlas, (0, 0))
+    atlas = big
     # materials made for the formed machine, in the pack's colors: each meets itself on every side, so nothing shows where tiles join
     plate_seamless = brushed_plate(parts["casing"])
     swap = lambda im: Image.merge("RGBA", (im.getchannel("B"), im.getchannel("G"), im.getchannel("R"), im.getchannel("A")))
@@ -245,6 +271,12 @@ def main():
     put = {0: plate_seamless, 2: tint(plate_seamless, 1.0), 4: winding, 5: tint(plate_seamless, 0.7),
            10: console_on(plate_seamless, False), 11: port_on(plate_seamless, False), 13: tint(plate_seamless, 1.15), 14: tint(plate_seamless, 1.2),
            16: console_on(plate_seamless, True), 17: port_on(plate_seamless, True), 18: winding.rotate(90)}
+    # the casing tiles go in the atlas after the materials: rows 5 and 6, then a third row
+    casing = casing_tiles()
+    order = ["plate_bottom", "band", "vent_half", "pillar", "truss", "cross", "vent_square", "octagon", "octagon_gold", "plain", "band_cross",
+             "vent_big", "pipe"]
+    for i, name in enumerate(order):
+        put[20 + i] = casing[name]
     for index, img in put.items():
         atlas.paste(img, ((index % 4) * 32, (index // 4) * 32))
     atlas.save(atlas_path)
