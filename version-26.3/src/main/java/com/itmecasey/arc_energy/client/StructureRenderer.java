@@ -3,8 +3,6 @@ package com.itmecasey.arc_energy.client;
 import com.itmecasey.arc_energy.ModContent;
 import com.itmecasey.arc_energy.multiblock.ControllerBlockEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
-import java.util.ArrayList;
-import java.util.List;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
@@ -42,15 +40,12 @@ public final class StructureRenderer implements BlockEntityRenderer<ControllerBl
         }
         BlockPos min = controller.min();
         BlockPos max = controller.max();
-        List<BlockPos> buses = new ArrayList<>();
-        for (BlockPos bus : controller.buses()) {
-            buses.add(bus.subtract(min));
-        }
         state.origin = min.subtract(controller.getBlockPos());
         state.time = controller.getLevel().getGameTime() % 24000L + partialTicks;
         state.shape = new StructureDraw.Shape(max.getX() - min.getX() + 1, max.getY() - min.getY() + 1, max.getZ() - min.getZ() + 1,
-                controller.windows(), buses, controller.getBlockPos().subtract(min), controller.running(),
-                controller.status() == ControllerBlockEntity.OVERHEATED);
+                controller.kinds(), controller.kind == com.itmecasey.arc_energy.Kind.CAPACITOR, controller.running(),
+                controller.status() == ControllerBlockEntity.OVERHEATED,
+                cameraPosition.x - min.getX(), cameraPosition.y - min.getY(), cameraPosition.z - min.getZ());
     }
 
     @Override

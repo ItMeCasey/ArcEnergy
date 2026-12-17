@@ -70,6 +70,18 @@ def save(img, *path):
     img.save(full)
 
 
+def seamless(casing):
+    """The casing tile with its gold corner brackets painted out, so plates meet edge to edge as one wall."""
+    img = casing.copy()
+    px = img.load()
+    for cx in (0, SIZE - 9):
+        for cy in (0, SIZE - 9):
+            for dx in range(9):
+                for dy in range(9):
+                    px[cx + dx, cy + dy] = px[SIZE // 2 - 4 + dx % 8, SIZE // 2 - 4 + dy % 8]
+    return img
+
+
 def tint(img, f):
     return ImageEnhance.Brightness(img).enhance(f)
 
@@ -140,9 +152,11 @@ def main():
     # the atlas the formed machines are drawn from: pack tiles for plates, ribs, pipes and the console
     atlas_path = os.path.join(ASSETS, "textures", "entity", "structure.png")
     atlas = Image.open(atlas_path).convert("RGBA")
-    put = {0: parts["casing"], 1: plate, 2: tint(parts["casing"], 0.7), 4: parts["coil"], 5: tint(parts["casing"], 0.92),
-           10: machines["controller_front"], 11: machines["pulverizer_side2"], 13: tint(parts["casing"], 0.8),
-           14: tint(parts["casing"], 0.65), 15: tint(parts["casing"], 1.12)}
+    plate_seamless = seamless(parts["casing"])
+    swap = lambda im: Image.merge("RGBA", (im.getchannel("B"), im.getchannel("G"), im.getchannel("R"), im.getchannel("A")))
+    put = {0: plate_seamless, 1: plate, 2: tint(plate_seamless, 0.6), 4: parts["coil"], 5: tint(plate_seamless, 0.7),
+           10: machines["controller_front"], 11: parts["bus"], 13: tint(plate_seamless, 0.8), 14: tint(plate_seamless, 1.12),
+           16: swap(machines["controller_front"]), 17: swap(parts["bus"])}
     for index, img in put.items():
         atlas.paste(img, ((index % 4) * 32, (index // 4) * 32))
     atlas.save(atlas_path)

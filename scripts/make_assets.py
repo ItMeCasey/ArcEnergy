@@ -436,14 +436,25 @@ def book():
     item_icon("guide_book", draw)
 
 
+def clear_glass(n):
+    """The formed window: nothing to see but a few glints, so the core shows through."""
+    img = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    d = img.load()
+    for k in range(n // 4, n * 3 // 4):
+        d[k, n - 1 - k] = (235, 250, 255, 26)
+    return img
+
+
 def make_atlas():
+    """The formed machines' pieces, 32 x 32 each, 4 across and 5 down. The index of each is a constant in Quads.java."""
     n = 32
     tiles = [
-        panel(n, "t_panel"), vent(n), trim_bar(n), band(n), ribs(n, COPPER, False, "t_ribs"), panel(n, "t_flat", shade(METAL, 0.95)),
-        glass(n), glow(n, CYAN, "t_cyan"), glow(n, VIOLET, "t_violet"), Image.new("RGBA", (n, n), DARK + (255,)), console(n),
-        pipe(n), truss(n), panel(n, "t_pillar", shade(METAL, 0.85)), panel(n, "t_foot", shade(TRIM, 0.85)), panel(n, "t_cap", shade(METAL, 1.15)),
+        panel(n, "t_plate"), vent(n), trim_bar(n), band(n), ribs(n, COPPER, False, "t_ribs"), panel(n, "t_foot", shade(TRIM, 0.85)),
+        clear_glass(n), glow(n, CYAN, "t_cyan"), glow(n, VIOLET, "t_violet"), Image.new("RGBA", (n, n), DARK + (255,)), console(n),
+        pipe(n), truss(n), panel(n, "t_pillar", shade(METAL, 0.85)), panel(n, "t_cap", shade(METAL, 1.15)), glow(n, AMBER, "t_amber"),
+        console(n, "t_console2"), pipe(n, "t_port2"),
     ]
-    img = Image.new("RGBA", (128, 128))
+    img = Image.new("RGBA", (128, 160))
     for i, tile in enumerate(tiles):
         img.paste(tile, ((i % 4) * n, (i // 4) * n))
     save(img, "textures", "entity", "structure.png")

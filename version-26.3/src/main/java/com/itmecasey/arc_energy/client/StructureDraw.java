@@ -1,338 +1,296 @@
 package com.itmecasey.arc_energy.client;
 
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import java.util.List;
-
 /**
- * Draws a formed reactor or capacitor as one machine fitted to its size: plinth, corner pillars, unbroken brass bands, one window
- * per face, one coil assembly on the roof and the core inside. It replaces the look of every part block, which are invisible.
+ * Draws a formed reactor or capacitor as one connected design. Every place of the box shows the piece that stands for the block
+ * there: casing is wall (pillar, plinth, brass band, vents and plates that meet edge to edge), glass is a clear window with a frame
+ * around the whole opening, a coil is a sleeve of copper around a glowing core, a frame is a node with struts that join its neighbors,
+ * a bus is a port and the controller is the console. Nothing is stretched: one tile is one block.
  */
 final class StructureDraw {
-    /** What the drawing needs, with every coordinate relative to the box's min corner. */
-    record Shape(int w, int h, int d, int[] windows, List<BlockPos> buses, BlockPos controller, boolean running, boolean overheated) {
+    static final int AIR = 0, CASING = 1, GLASS = 2, COIL = 3, FRAME = 4, BUS = 5, CONTROLLER = 6;
+
+    /** The box and what is where. {@code cam} is the camera in the box's own coordinates, to decide how much of the inside to draw. */
+    record Shape(int w, int h, int d, byte[] kinds, boolean capacitor, boolean running, boolean overheated, double camX, double camY, double camZ) {
+        int kind(int x, int y, int z) {
+            if (x < 0 || y < 0 || z < 0 || x >= w || y >= h || z >= d) {
+                return -1;
+            }
+            int i = (y * d + z) * w + x;
+            return i < kinds.length ? kinds[i] : AIR;
+        }
+
+        boolean shell(int k) {
+            return k == CASING || k == GLASS || k == BUS || k == CONTROLLER;
+        }
     }
 
-    private static final double WALL = 0.2;
-    private static final double PILLAR = 0.85;
+    private static final double INSIDE_RADIUS = 20;
+    // face index -> step: 0 north (-z), 1 south (+z), 2 west (-x), 3 east (+x), 4 up, 5 down
+    private static final int[][] STEP = {{0, 0, -1}, {0, 0, 1}, {-1, 0, 0}, {1, 0, 0}, {0, 1, 0}, {0, -1, 0}};
 
     private StructureDraw() {
     }
 
     static void draw(Quads q, Shape s, float time) {
-        double w = s.w();
-        double h = s.h();
-        double d = s.d();
-        double top = h - 0.4;
-        int glow = s.running() ? 0 : 1;
+        outside(q, s);
+        if (!q.glassPass) {
+            roof(q, s);
+            floorAndCeiling(q, s);
+            inside(q, s, time);
+        }
+    }
 
-        // plinth and feet
-        q.box(0, 0, 0, w, 0.55, d, Quads.FOOT, 2);
-        q.box(0.1, 0.55, 0.1, w - 0.1, 0.8, d - 0.1, Quads.DARK, 0);
+    private static boolean bandRow(Shape s, int y) {
+        int rows = s.h() >= 12 ? 3 : s.h() >= 6 ? 2 : 1;
+        for (int i = 1; i <= rows; i++) {
+            if (y == Math.round((s.h() - 1) * (double) i / (rows + 1))) {
+                return true;
+            }
+        }
+        return false;
+    }
 
-        // body: walls with the windows cut out, and the dark inside you see through them
-        wall(q, s, Direction.NORTH, WALL, 0.8, top);
-        wall(q, s, Direction.SOUTH, WALL, 0.8, top);
-        wall(q, s, Direction.WEST, WALL, 0.8, top);
-        wall(q, s, Direction.EAST, WALL, 0.8, top);
-        // only the floor and the ceiling: a closed box of dark faces would sit right behind every window
-        q.side(4, WALL, 0.8, WALL, w - WALL, 0.81, d - WALL, Quads.DARK, 2);
-        q.side(5, WALL, top - 0.01, WALL, w - WALL, top, d - WALL, Quads.DARK, 2);
-
-        // corner pillars with a copper inlay
-        for (int cx = 0; cx < 2; cx++) {
-            for (int cz = 0; cz < 2; cz++) {
-                double x0 = cx == 0 ? 0 : w - PILLAR;
-                double z0 = cz == 0 ? 0 : d - PILLAR;
-                q.box(x0, 0.55, z0, x0 + PILLAR, top, z0 + PILLAR, Quads.PILLAR, 2);
-                double mx = x0 + PILLAR / 2;
-                double mz = z0 + PILLAR / 2;
-                for (int dir = 0; dir < 4; dir++) {
-                    double ix = dir == 0 ? (cx == 0 ? x0 - 0.04 : x0 + PILLAR - 0.12) : dir == 1 ? mx - 0.15 : dir == 2 ? mx - 0.15 : mx - 0.15;
-                    double iz = dir == 1 ? (cz == 0 ? z0 - 0.04 : z0 + PILLAR - 0.12) : mz - 0.15;
-                    if (dir == 0) {
-                        q.box(ix, 1.0, mz - 0.15, ix + 0.16, top - 0.4, mz + 0.15, Quads.RIBS, 1);
-                    } else if (dir == 1) {
-                        q.box(mx - 0.15, 1.0, iz, mx + 0.15, top - 0.4, iz + 0.16, Quads.RIBS, 1);
+    private static void outside(Quads q, Shape s) {
+        for (int y = 0; y < s.h(); y++) {
+            for (int z = 0; z < s.d(); z++) {
+                for (int x = 0; x < s.w(); x++) {
+                    int k = s.kind(x, y, z);
+                    if (!s.shell(k)) {
+                        continue;
+                    }
+                    for (int f = 0; f < 6; f++) {
+                        if (s.kind(x + STEP[f][0], y + STEP[f][1], z + STEP[f][2]) != -1) {
+                            continue;
+                        }
+                        face(q, s, k, f, x, y, z);
                     }
                 }
-                q.box(x0 - 0.05, top - 0.25, z0 - 0.05, x0 + PILLAR + 0.05, top, z0 + PILLAR + 0.05, Quads.CAP, 0);
-                q.box(x0 - 0.05, 0.55, z0 - 0.05, x0 + PILLAR + 0.05, 1.0, z0 + PILLAR + 0.05, Quads.CAP, 0);
             }
-        }
-
-        // brass bands that run unbroken around the whole body
-        int bands = h >= 12 ? 3 : h >= 6 ? 2 : 1;
-        for (int i = 0; i < bands; i++) {
-            double y = 0.8 + (top - 0.8) * (i + 1) / (bands + 1) - 0.25;
-            band(q, w, d, y);
-        }
-        // vents low on the walls, trusses high up
-        strip(q, w, d, 0.85, 1.55, Quads.VENT);
-        if (h >= 7) {
-            strip(q, w, d, top - 1.3, top - 0.45, Quads.TRUSS);
-        }
-
-        // roof and the one coil assembly on it
-        q.box(0, top, 0, w, h, d, Quads.CAP, 2);
-        roof(q, s, w, d, h, time);
-
-        // the core inside, seen through the windows
-        core(q, w, h, d, top, s.running(), time);
-
-        // console on the controller's wall, bus ports and their pipework
-        console(q, s);
-        for (BlockPos bus : s.buses()) {
-            port(q, s, bus);
         }
     }
 
-    private static void wall(Quads q, Shape s, Direction face, double inset, double y0, double y1) {
+    private static void face(Quads q, Shape s, int k, int f, int x, int y, int z) {
+        boolean side = f < 4;
+        boolean corner = (x == 0 || x == s.w() - 1) && (z == 0 || z == s.d() - 1);
+        if (k == GLASS) {
+            q.side(f, x, y, z, x + 1, y + 1, z + 1, Quads.GLASS);
+            frame(q, s, f, x, y, z);
+            return;
+        }
+        int tile;
+        if (k == BUS) {
+            tile = s.capacitor() ? Quads.PORT2 : Quads.PORT;
+        } else if (k == CONTROLLER && side) {
+            tile = s.capacitor() ? Quads.CONSOLE2 : Quads.CONSOLE;
+        } else if (!side) {
+            tile = f == 4 ? Quads.CAP : Quads.FOOT;
+        } else if (corner) {
+            tile = Quads.PILLAR;
+        } else if (y == 0) {
+            tile = Quads.FOOT;
+        } else if (y == 1 && (x + z) % 2 == 0) {
+            tile = Quads.VENT;
+        } else if (s.h() >= 7 && y == s.h() - 2) {
+            tile = Quads.TRUSS;
+        } else {
+            tile = Quads.PLATE;
+        }
+        q.side(f, x, y, z, x + 1, y + 1, z + 1, tile);
+        if (side && k != GLASS && bandRow(s, y) && y > 0 && y < s.h() - 1) {
+            relief(q, f, x, y + 0.28, z, 0.44, 0.07, Quads.BAND);
+        }
+        if (k == CONTROLLER && side || k == BUS && side) {
+            int save = q.light;
+            q.light = Quads.FULL_BRIGHT;
+            relief(q, f, x + 0.0, y + 0.42, z, 0.16, 0.03, s.capacitor() ? Quads.AMBER : Quads.CYAN);
+            q.light = save;
+        }
+    }
+
+    /** A strip standing {@code depth} proud of a face, across the whole cell, from {@code y0} up {@code height}. */
+    private static void relief(Quads q, int f, double x, double y0, double z, double height, double depth, int tile) {
+        double y1 = y0 + height;
+        switch (f) {
+            case 0 -> q.box(x, y0, z - depth, x + 1, y1, z, tile);
+            case 1 -> q.box(x, y0, z + 1, x + 1, y1, z + 1 + depth, tile);
+            case 2 -> q.box(x - depth, y0, z, x, y1, z + 1, tile);
+            case 3 -> q.box(x + 1, y0, z, x + 1 + depth, y1, z + 1, tile);
+            default -> {
+            }
+        }
+    }
+
+    /** The frame around a window: a bar on each edge of a glass cell that has no glass next to it, so the whole opening is outlined once. */
+    private static void frame(Quads q, Shape s, int f, int x, int y, int z) {
+        if (f > 3) {
+            return;
+        }
+        double t = 0.14;
+        double depth = 0.1;
+        int[] along = f < 2 ? new int[] {1, 0, 0} : new int[] {0, 0, 1};
+        // up and down
+        if (s.kind(x, y + 1, z) != GLASS) {
+            bar(q, f, x, y + 1 - t, z, 1, t, depth);
+        }
+        if (s.kind(x, y - 1, z) != GLASS) {
+            bar(q, f, x, y, z, 1, t, depth);
+        }
+        // the two sides along the wall
+        int bx = x - along[0];
+        int bz = z - along[2];
+        int ax = x + along[0];
+        int az = z + along[2];
+        if (s.kind(bx, y, bz) != GLASS) {
+            post(q, f, x, y, z, 0, t, depth);
+        }
+        if (s.kind(ax, y, az) != GLASS) {
+            post(q, f, x, y, z, 1, t, depth);
+        }
+    }
+
+    private static void bar(Quads q, int f, double x, double y, double z, double length, double height, double depth) {
+        relief(q, f, x, y, z, height, depth, Quads.TRIM);
+    }
+
+    private static void post(Quads q, int f, int x, int y, int z, int end, double t, double depth) {
+        double a = end == 0 ? 0 : 1 - t;
+        switch (f) {
+            case 0 -> q.box(x + a, y, z - depth, x + a + t, y + 1, z, Quads.TRIM);
+            case 1 -> q.box(x + a, y, z + 1, x + a + t, y + 1, z + 1 + depth, Quads.TRIM);
+            case 2 -> q.box(x - depth, y, z + a, x, y + 1, z + a + t, Quads.TRIM);
+            default -> q.box(x + 1, y, z + a, x + 1 + depth, y + 1, z + a + t, Quads.TRIM);
+        }
+    }
+
+    private static void roof(Quads q, Shape s) {
         double w = s.w();
         double d = s.d();
-        int i = face.ordinal() * 4;
-        int[] win = s.windows();
-        double wx0 = inset;
-        double wx1 = w - inset;
-        double wz0 = inset;
-        double wz1 = d - inset;
-        boolean has = win[i] >= 0;
-        double a0 = has ? win[i] : 0;
-        double b0 = has ? win[i + 1] : 0;
-        double a1 = has ? win[i + 2] : 0;
-        double b1 = has ? win[i + 3] : 0;
-        boolean alongX = face == Direction.NORTH || face == Direction.SOUTH;
-        double len = alongX ? w : d;
-        int index = face.ordinal() >= 2 && face.ordinal() <= 3 ? face.ordinal() : face.ordinal();
-        // the wall is split into the rectangles around the window; each is drawn with panels
-        double[][] rects;
-        if (has) {
-            double lo = Math.max(a0, PILLAR);
-            double hi = Math.min(a1, len - PILLAR);
-            double bot = Math.max(b0, y0);
-            double tp = Math.min(b1, y1);
-            if (hi - lo < 0.5 || tp - bot < 0.5) {
-                has = false;
-                rects = new double[][] {{PILLAR, y0, len - PILLAR, y1}};
-            } else {
-                rects = new double[][] {{PILLAR, y0, lo, y1}, {hi, y0, len - PILLAR, y1}, {lo, y0, hi, bot}, {lo, tp, hi, y1}};
-                window(q, face, wx0, wx1, wz0, wz1, lo, bot, hi, tp);
-            }
-        } else {
-            rects = new double[][] {{PILLAR, y0, len - PILLAR, y1}};
-        }
-        for (double[] r : rects) {
-            if (r[2] - r[0] <= 0.01 || r[3] - r[1] <= 0.01) {
-                continue;
-            }
-            rect(q, face, wx0, wx1, wz0, wz1, r[0], r[1], r[2], r[3], Quads.PANEL, 2);
-        }
-    }
-
-    /** A rectangle on the outer wall plane of a face, u along the wall and v up. */
-    private static void rect(Quads q, Direction face, double wx0, double wx1, double wz0, double wz1, double u0, double v0, double u1, double v1,
-            int tile, double cell) {
-        switch (face) {
-            case NORTH -> q.side(0, u0, v0, wz0, u1, v1, wz0 + 0.001, tile, cell);
-            case SOUTH -> q.side(1, u0, v0, wz1 - 0.001, u1, v1, wz1, tile, cell);
-            case WEST -> q.side(2, wx0, v0, u0, wx0 + 0.001, v1, u1, tile, cell);
-            default -> q.side(3, wx1 - 0.001, v0, u0, wx1, v1, u1, tile, cell);
-        }
-    }
-
-    private static void window(Quads q, Direction face, double wx0, double wx1, double wz0, double wz1, double u0, double v0, double u1, double v1) {
-        double f = 0.12;
-        // frame bars standing proud of the wall, then the pane
-        int save = q.light;
-        double depth = 0.12;
-        switch (face) {
-            case NORTH -> {
-                frame(q, u0, v0, wz0 - depth, u1, v1, wz0 + 0.02, f, true);
-            }
-            case SOUTH -> {
-                frame(q, u0, v0, wz1 - 0.02, u1, v1, wz1 + depth, f, true);
-            }
-            case WEST -> {
-                frameZ(q, wx0 - depth, v0, u0, wx0 + 0.02, v1, u1, f);
-            }
-            default -> {
-                frameZ(q, wx1 - 0.02, v0, u0, wx1 + depth, v1, u1, f);
-            }
-        }
-        q.light = save;
-    }
-
-    private static void frame(Quads q, double x0, double y0, double z0, double x1, double y1, double z1, double f, boolean unused) {
-        q.box(x0, y0, z0, x1, y0 + f, z1, Quads.TRIM, 0);
-        q.box(x0, y1 - f, z0, x1, y1, z1, Quads.TRIM, 0);
-        q.box(x0, y0 + f, z0, x0 + f, y1 - f, z1, Quads.TRIM, 0);
-        q.box(x1 - f, y0 + f, z0, x1, y1 - f, z1, Quads.TRIM, 0);
-        double zm = (z0 + z1) / 2;
-        q.side(0, x0 + f, y0 + f, zm - 0.01, x1 - f, y1 - f, zm + 0.01, Quads.GLASS, 0);
-        q.side(1, x0 + f, y0 + f, zm - 0.01, x1 - f, y1 - f, zm + 0.01, Quads.GLASS, 0);
-    }
-
-    private static void frameZ(Quads q, double x0, double y0, double z0, double x1, double y1, double z1, double f) {
-        q.box(x0, y0, z0, x1, y0 + f, z1, Quads.TRIM, 0);
-        q.box(x0, y1 - f, z0, x1, y1, z1, Quads.TRIM, 0);
-        q.box(x0, y0 + f, z0, x1, y1 - f, z0 + f, Quads.TRIM, 0);
-        q.box(x0, y0 + f, z1 - f, x1, y1 - f, z1, Quads.TRIM, 0);
-        double xm = (x0 + x1) / 2;
-        q.side(2, xm - 0.01, y0 + f, z0 + f, xm + 0.01, y1 - f, z1 - f, Quads.GLASS, 0);
-        q.side(3, xm - 0.01, y0 + f, z0 + f, xm + 0.01, y1 - f, z1 - f, Quads.GLASS, 0);
-    }
-
-    private static void band(Quads q, double w, double d, double y) {
-        double t = 0.5;
-        double o = 0.06;
-        q.box(PILLAR, y, WALL - o, w - PILLAR, y + t, WALL + 0.02, Quads.BAND, 1);
-        q.box(PILLAR, y, d - WALL - 0.02, w - PILLAR, y + t, d - WALL + o, Quads.BAND, 1);
-        q.box(WALL - o, y, PILLAR, WALL + 0.02, y + t, d - PILLAR, Quads.BAND, 1);
-        q.box(w - WALL - 0.02, y, PILLAR, w - WALL + o, y + t, d - PILLAR, Quads.BAND, 1);
-        // the band also wraps each pillar, so it reads as one ring
-        for (int cx = 0; cx < 2; cx++) {
-            for (int cz = 0; cz < 2; cz++) {
-                double x0 = cx == 0 ? -0.04 : w - PILLAR - 0.04;
-                double z0 = cz == 0 ? -0.04 : d - PILLAR - 0.04;
-                q.box(x0, y - 0.03, z0, x0 + PILLAR + 0.08, y + t + 0.03, z0 + PILLAR + 0.08, Quads.BAND, 1);
-            }
-        }
-    }
-
-    private static void strip(Quads q, double w, double d, double y0, double y1, int tile) {
-        double o = 0.03;
-        q.box(PILLAR, y0, WALL - o, w - PILLAR, y1, WALL + 0.02, tile, 1);
-        q.box(PILLAR, y0, d - WALL - 0.02, w - PILLAR, y1, d - WALL + o, tile, 1);
-        q.box(WALL - o, y0, PILLAR, WALL + 0.02, y1, d - PILLAR, tile, 1);
-        q.box(w - WALL - 0.02, y0, PILLAR, w - WALL + o, y1, d - PILLAR, tile, 1);
-    }
-
-    private static void roof(Quads q, Shape s, double w, double d, double h, float time) {
+        double h = s.h();
         double cx = w / 2;
         double cz = d / 2;
-        double rx = Math.max(1.0, w * 0.32);
-        double rz = Math.max(1.0, d * 0.32);
-        double base = h;
-        double tall = 0.55 + Math.min(1.2, Math.min(w, d) * 0.04);
-        double wd = Math.max(0.55, Math.min(w, d) * 0.07);
-        // four straight coil runs with a dark clamp at each corner of the ring
-        q.box(cx - rx + wd, base, cz - rz - wd / 2, cx + rx - wd, base + tall, cz - rz + wd / 2, Quads.RIBS, 1);
-        q.box(cx - rx + wd, base, cz + rz - wd / 2, cx + rx - wd, base + tall, cz + rz + wd / 2, Quads.RIBS, 1);
-        q.box(cx - rx - wd / 2, base, cz - rz + wd, cx - rx + wd / 2, base + tall, cz + rz - wd, Quads.RIBS, 1);
-        q.box(cx + rx - wd / 2, base, cz - rz + wd, cx + rx + wd / 2, base + tall, cz + rz - wd, Quads.RIBS, 1);
+        double rx = Math.max(1.0, w * 0.3);
+        double rz = Math.max(1.0, d * 0.3);
+        double tall = 0.6;
+        double wd = 0.6;
+        q.box(cx - rx + wd, h, cz - rz - wd / 2, cx + rx - wd, h + tall, cz - rz + wd / 2, Quads.COIL);
+        q.box(cx - rx + wd, h, cz + rz - wd / 2, cx + rx - wd, h + tall, cz + rz + wd / 2, Quads.COIL);
+        q.box(cx - rx - wd / 2, h, cz - rz + wd, cx - rx + wd / 2, h + tall, cz + rz - wd, Quads.COIL);
+        q.box(cx + rx - wd / 2, h, cz - rz + wd, cx + rx + wd / 2, h + tall, cz + rz - wd, Quads.COIL);
         for (int sx = -1; sx <= 1; sx += 2) {
             for (int sz = -1; sz <= 1; sz += 2) {
-                q.box(cx + sx * rx - wd * 0.8, base, cz + sz * rz - wd * 0.8, cx + sx * rx + wd * 0.8, base + tall + 0.1, cz + sz * rz + wd * 0.8,
-                        Quads.PILLAR, 0);
+                q.box(cx + sx * rx - wd * 0.8, h, cz + sz * rz - wd * 0.8, cx + sx * rx + wd * 0.8, h + tall + 0.1, cz + sz * rz + wd * 0.8, Quads.PILLAR);
             }
         }
-        // center vent plate and the cyan pads at the corners of the roof
-        q.box(cx - rx * 0.35, base, cz - rz * 0.35, cx + rx * 0.35, base + 0.12, cz + rz * 0.35, Quads.VENT, 1);
         int save = q.light;
         q.light = Quads.FULL_BRIGHT;
-        int pad = s.overheated() ? Quads.VIOLET : Quads.CYAN;
+        int pad = s.overheated() ? Quads.VIOLET : s.capacitor() ? Quads.VIOLET : Quads.CYAN;
         for (int sx = -1; sx <= 1; sx += 2) {
             for (int sz = -1; sz <= 1; sz += 2) {
-                double px = cx + sx * (rx + 1.1);
-                double pz = cz + sz * (rz + 1.1);
-                if (px > 1.0 && px < w - 1.0 && pz > 1.0 && pz < d - 1.0) {
-                    q.box(px - 0.3, base, pz - 0.3, px + 0.3, base + 0.08, pz + 0.3, pad, 0);
+                double px = cx + sx * (rx + 1.2);
+                double pz = cz + sz * (rz + 1.2);
+                if (px > 1.5 && px < w - 1.5 && pz > 1.5 && pz < d - 1.5) {
+                    q.box(px - 0.3, h, pz - 0.3, px + 0.3, h + 0.07, pz + 0.3, pad);
                 }
             }
         }
         q.light = save;
     }
 
-    private static void core(Quads q, double w, double h, double d, double top, boolean running, float time) {
-        int save = q.light;
+    private static void floorAndCeiling(Quads q, Shape s) {
+        if (s.w() > 2 && s.d() > 2) {
+            q.side(4, 1, 1, 1, s.w() - 1, 1, s.d() - 1, Quads.DARK);
+            q.side(5, 1, s.h() - 1, 1, s.w() - 1, s.h() - 1, s.d() - 1, Quads.DARK);
+        }
+    }
+
+    private static boolean linked(int k) {
+        return k == COIL || k == FRAME;
+    }
+
+    private static void inside(Quads q, Shape s, float time) {
+        int xa = (int) Math.max(1, Math.floor(s.camX() - INSIDE_RADIUS));
+        int xb = (int) Math.min(s.w() - 2, Math.ceil(s.camX() + INSIDE_RADIUS));
+        int ya = (int) Math.max(1, Math.floor(s.camY() - INSIDE_RADIUS));
+        int yb = (int) Math.min(s.h() - 2, Math.ceil(s.camY() + INSIDE_RADIUS));
+        int za = (int) Math.max(1, Math.floor(s.camZ() - INSIDE_RADIUS));
+        int zb = (int) Math.min(s.d() - 2, Math.ceil(s.camZ() + INSIDE_RADIUS));
+        int light = q.light;
         int color = q.color;
-        double cx = w / 2;
-        double cz = d / 2;
-        double r = Math.max(0.35, Math.min(w, d) * 0.1);
-        double fr = r + Math.max(0.5, Math.min(w, d) * 0.12);
-        q.light = Quads.FULL_BRIGHT;
-        q.color = running ? 0xFFFFFFFF : 0xFF4A5A66;
-        double pulse = running ? 0.85 + 0.15 * Math.sin(time * 0.3) : 0.6;
-        q.box(cx - r, 0.9, cz - r, cx + r, top - 0.1, cz + r, Quads.CYAN, 1);
-        q.color = running ? 0xFFFFFFFF : 0xFF3C3550;
-        for (int sx = -1; sx <= 1; sx += 2) {
-            for (int sz = -1; sz <= 1; sz += 2) {
-                q.box(cx + sx * fr - 0.1, 0.9, cz + sz * fr - 0.1, cx + sx * fr + 0.1, top - 0.1, cz + sz * fr + 0.1, Quads.VIOLET, 0);
+        int core = s.capacitor() ? Quads.VIOLET : Quads.CYAN;
+        int strut = s.capacitor() ? Quads.AMBER : Quads.VIOLET;
+        int lit = s.running() ? 0xFFFFFFFF : 0xFF4A5A66;
+        for (int y = ya; y <= yb; y++) {
+            for (int z = za; z <= zb; z++) {
+                for (int x = xa; x <= xb; x++) {
+                    int k = s.kind(x, y, z);
+                    if (!linked(k)) {
+                        continue;
+                    }
+                    double dx = x + 0.5 - s.camX();
+                    double dy = y + 0.5 - s.camY();
+                    double dz = z + 0.5 - s.camZ();
+                    if (dx * dx + dy * dy + dz * dz > INSIDE_RADIUS * INSIDE_RADIUS) {
+                        continue;
+                    }
+                    if (k == COIL) {
+                        coil(q, s, x, y, z, core, lit);
+                    } else {
+                        node(q, s, x, y, z, strut, lit);
+                    }
+                }
             }
         }
-        for (double y = 1.6; y < top - 0.5; y += 2.4) {
-            q.box(cx - fr - 0.1, y, cz - fr - 0.1, cx + fr + 0.1, y + 0.18, cz + fr + 0.1, Quads.VIOLET, 0);
-        }
-        q.light = save;
+        q.light = light;
         q.color = color;
-        // the plates the core stands on
-        q.box(cx - fr - 0.3, 0.8, cz - fr - 0.3, cx + fr + 0.3, 1.0, cz + fr + 0.3, Quads.TRIM, 0);
-        if (pulse < 0) {
-            q.color = color;
-        }
     }
 
-    private static void console(Quads q, Shape s) {
-        BlockPos c = s.controller();
-        double w = s.w();
-        double d = s.d();
-        double h = s.h();
-        double x = c.getX();
-        double y = c.getY();
-        double z = c.getZ();
-        if (c.getY() == 0 || c.getY() == h - 1) {
-            return;
+    private static void coil(Quads q, Shape s, int x, int y, int z, int core, int lit) {
+        boolean below = s.kind(x, y - 1, z) == COIL;
+        boolean above = s.kind(x, y + 1, z) == COIL;
+        double y0 = below ? y : y + 0.1;
+        double y1 = above ? y + 1 : y + 0.9;
+        q.box(x + 0.2, y0, z + 0.2, x + 0.8, y1, z + 0.8, Quads.COIL);
+        if (!below) {
+            q.box(x + 0.14, y, z + 0.14, x + 0.86, y + 0.1, z + 0.86, Quads.TRIM);
         }
-        double o = 0.28;
-        if (c.getZ() == 0) {
-            q.box(x + 0.1, y + 0.1, WALL - o, x + 0.9, y + 0.9, WALL + 0.02, Quads.CONSOLE, 0);
-        } else if (c.getZ() == d - 1) {
-            q.box(x + 0.1, y + 0.1, d - WALL - 0.02, x + 0.9, y + 0.9, d - WALL + o, Quads.CONSOLE, 0);
-        } else if (c.getX() == 0) {
-            q.box(WALL - o, y + 0.1, z + 0.1, WALL + 0.02, y + 0.9, z + 0.9, Quads.CONSOLE, 0);
-        } else if (c.getX() == w - 1) {
-            q.box(w - WALL - 0.02, y + 0.1, z + 0.1, w - WALL + o, y + 0.9, z + 0.9, Quads.CONSOLE, 0);
-        }
-    }
-
-    /** A bus port on the wall it sits in, with a copper pipe running down to the plinth. */
-    private static void port(Quads q, Shape s, BlockPos b) {
-        double w = s.w();
-        double d = s.d();
-        double h = s.h();
-        double x = b.getX();
-        double y = b.getY();
-        double z = b.getZ();
-        if (b.getY() == 0 || b.getY() == h - 1) {
-            return;
+        if (!above) {
+            q.box(x + 0.14, y + 0.9, z + 0.14, x + 0.86, y + 1, z + 0.86, Quads.TRIM);
         }
         int save = q.light;
-        double o = 0.3;
-        double px0 = x + 0.25;
-        double px1 = x + 0.75;
-        double pz0 = z + 0.25;
-        double pz1 = z + 0.75;
-        if (b.getZ() == 0 || b.getZ() == d - 1 || b.getX() == 0 || b.getX() == w - 1) {
-            boolean north = b.getZ() == 0;
-            boolean south = b.getZ() == d - 1;
-            boolean west = b.getX() == 0;
-            double zf = north ? WALL - o : south ? d - WALL : 0;
-            double zt = north ? WALL : south ? d - WALL + o : 0;
-            double xf = west ? WALL - o : w - WALL;
-            double xt = west ? WALL : w - WALL + o;
-            if (north || south) {
-                q.box(px0, y + 0.25, zf, px1, y + 0.75, zt, Quads.PIPE, 0);
-                q.light = Quads.FULL_BRIGHT;
-                q.box(px0 + 0.1, y + 0.35, north ? zf - 0.02 : zt - 0.02 + 0.04, px1 - 0.1, y + 0.65, north ? zf + 0.02 : zt + 0.02 + 0.04, Quads.CYAN, 0);
-                q.light = save;
-                q.box(x + 0.4, 0.55, zf, x + 0.6, y + 0.25, zt, Quads.PIPE, 0);
-            } else {
-                q.box(xf, y + 0.25, pz0, xt, y + 0.75, pz1, Quads.PIPE, 0);
-                q.light = Quads.FULL_BRIGHT;
-                q.box(west ? xf - 0.02 : xt - 0.02 + 0.04, y + 0.35, pz0 + 0.1, west ? xf + 0.02 : xt + 0.02 + 0.04, y + 0.65, pz1 - 0.1, Quads.CYAN, 0);
-                q.light = save;
-                q.box(xf, 0.55, z + 0.4, xt, y + 0.25, z + 0.6, Quads.PIPE, 0);
-            }
+        q.light = Quads.FULL_BRIGHT;
+        q.color = lit;
+        q.box(x + 0.4, y, z + 0.4, x + 0.6, y + 1, z + 0.6, core);
+        q.light = save;
+        q.color = 0xFFFFFFFF;
+        arms(q, s, x, y, z, 0.8, Quads.TRIM);
+    }
+
+    private static void node(Quads q, Shape s, int x, int y, int z, int strut, int lit) {
+        int save = q.light;
+        q.light = Quads.FULL_BRIGHT;
+        q.color = lit;
+        q.box(x + 0.36, y + 0.36, z + 0.36, x + 0.64, y + 0.64, z + 0.64, strut);
+        q.box(x + 0.42, y + 0.64, z + 0.42, x + 0.58, linked(s.kind(x, y + 1, z)) ? y + 1 : y + 0.64, z + 0.58, strut);
+        q.box(x + 0.42, linked(s.kind(x, y - 1, z)) ? y : y + 0.36, z + 0.42, x + 0.58, y + 0.36, z + 0.58, strut);
+        arms(q, s, x, y, z, 0.64, strut);
+        q.light = save;
+        q.color = 0xFFFFFFFF;
+    }
+
+    /** Struts from a cell's middle to each side neighbor that is a coil or a frame, so the lattice runs on from block to block. */
+    private static void arms(Quads q, Shape s, int x, int y, int z, double from, int tile) {
+        double lo = 1 - from;
+        if (linked(s.kind(x + 1, y, z))) {
+            q.box(x + from, y + 0.42, z + 0.42, x + 1, y + 0.58, z + 0.58, tile);
+        }
+        if (linked(s.kind(x - 1, y, z))) {
+            q.box(x, y + 0.42, z + 0.42, x + lo, y + 0.58, z + 0.58, tile);
+        }
+        if (linked(s.kind(x, y, z + 1))) {
+            q.box(x + 0.42, y + 0.42, z + from, x + 0.58, y + 0.58, z + 1, tile);
+        }
+        if (linked(s.kind(x, y, z - 1))) {
+            q.box(x + 0.42, y + 0.42, z, x + 0.58, y + 0.58, z + lo, tile);
         }
     }
 }

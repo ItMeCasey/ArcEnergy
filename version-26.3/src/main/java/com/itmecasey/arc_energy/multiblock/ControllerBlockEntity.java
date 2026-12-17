@@ -53,6 +53,9 @@ public class ControllerBlockEntity extends ArcBlockEntity {
     /** Per face in Direction order: the merged window as u0, v0, u1, v1 in blocks from the box's min corner, or four -1. */
     private int[] windows = noWindows();
 
+    /** What is at each place of the formed box: 0 air, 1 casing, 2 glass, 3 coil, 4 frame, 5 bus, 6 controller. x runs fastest, then z, then y. */
+    private byte[] kinds = new byte[0];
+
     private Scan scan;
     private int wait = 5;
     private int status = CHECKING;
@@ -93,6 +96,10 @@ public class ControllerBlockEntity extends ArcBlockEntity {
 
     public int[] windows() {
         return windows;
+    }
+
+    public byte[] kinds() {
+        return kinds;
     }
 
     public boolean running() {
@@ -143,6 +150,7 @@ public class ControllerBlockEntity extends ArcBlockEntity {
         min = max = null;
         buses = List.of();
         windows = noWindows();
+        kinds = new byte[0];
         running = false;
         rate = 0;
         status = CHECKING;
@@ -220,6 +228,7 @@ public class ControllerBlockEntity extends ArcBlockEntity {
         frames = done.frames;
         buses = done.buses;
         windows = done.windows;
+        kinds = done.kinds;
         for (BlockPos pos : done.parts) {
             BlockState state = level.getBlockState(pos);
             if (state.getBlock() instanceof PartBlock && !state.getValue(PartBlock.FORMED)) {
@@ -464,6 +473,7 @@ public class ControllerBlockEntity extends ArcBlockEntity {
             out.putInt("coils", coils);
             out.putInt("frames", frames);
             out.putIntArray("windows", windows);
+            out.putIntArray("kinds", encode(kinds));
             int[] flat = new int[buses.size() * 3];
             for (int i = 0; i < buses.size(); i++) {
                 flat[i * 3] = buses.get(i).getX();
@@ -492,6 +502,7 @@ public class ControllerBlockEntity extends ArcBlockEntity {
             coils = input.getIntOr("coils", 0);
             frames = input.getIntOr("frames", 0);
             windows = input.getIntArray("windows").orElseGet(ControllerBlockEntity::noWindows);
+            kinds = decode(input.getIntArray("kinds").orElse(new int[0]), (max.getX() - min.getX() + 1) * (max.getY() - min.getY() + 1) * (max.getZ() - min.getZ() + 1));
             int[] flat = input.getIntArray("buses").orElse(new int[0]);
             List<BlockPos> list = new ArrayList<>(flat.length / 3);
             for (int i = 0; i + 2 < flat.length; i += 3) {
@@ -503,7 +514,35 @@ public class ControllerBlockEntity extends ArcBlockEntity {
             min = max = null;
             buses = List.of();
             windows = noWindows();
+            kinds = new byte[0];
         }
+    }
+
+    /** Runs of the same kind, as (run << 8 | kind): a big mostly empty box stays small on the wire. */
+    static int[] encode(byte[] kinds) {
+        java.util.ArrayList<Integer> out = new java.util.ArrayList<>();
+        int i = 0;
+        while (i < kinds.length) {
+            int j = i;
+            while (j < kinds.length && kinds[j] == kinds[i] && j - i < 0x7FFFFF) {
+                j++;
+            }
+            out.add((j - i) << 8 | kinds[i]);
+            i = j;
+        }
+        return out.stream().mapToInt(Integer::intValue).toArray();
+    }
+
+    static byte[] decode(int[] runs, int size) {
+        byte[] out = new byte[size];
+        int at = 0;
+        for (int run : runs) {
+            int length = run >>> 8;
+            for (int k = 0; k < length && at < size; k++) {
+                out[at++] = (byte) (run & 0xFF);
+            }
+        }
+        return out;
     }
 
     /** One validation pass: flood over the shell blocks to find the box, then check every position in it, a budget at a time. */
@@ -522,6 +561,7 @@ public class ControllerBlockEntity extends ArcBlockEntity {
         int coils;
         int frames;
         int controllers;
+        byte[] kinds = new byte[0];
         long index = -1;
 
         Scan() {
@@ -572,6 +612,9 @@ public class ControllerBlockEntity extends ArcBlockEntity {
             int h = max.getY() - min.getY() + 1;
             int d = max.getZ() - min.getZ() + 1;
             long total = (long) w * h * d;
+            if (kinds.length != total) {
+                kinds = new byte[(int) total];
+            }
             BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
             while (index < total && budget-- > 0) {
                 int x = (int) (index % w);
@@ -597,6 +640,14 @@ public class ControllerBlockEntity extends ArcBlockEntity {
                 if (part == null) {
                     continue;
                 }
+                kinds[(int) (index - 1)] = (byte) switch (part) {
+                    case CASING -> 1;
+                    case GLASS -> 2;
+                    case COIL -> 3;
+                    case FRAME -> 4;
+                    case BUS -> 5;
+                    case REACTOR, CAPACITOR -> 6;
+                };
                 BlockPos pos = at.immutable();
                 parts.add(pos);
                 switch (part) {
