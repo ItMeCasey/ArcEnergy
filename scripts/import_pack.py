@@ -104,6 +104,11 @@ def main():
     corners = parts["casing"]
     for box in ((0, 0, 8, 8), (24, 0, 32, 8), (0, 24, 8, 32), (24, 24, 32, 32)):
         glass.paste(corners.crop(box), box[:2])
+    # a one texel frame, solid, so the pane reads as glass even though it is clear
+    edge = glass.load()
+    for i in range(SIZE):
+        for x, y, c in ((i, 0, (205, 235, 245)), (0, i, (205, 235, 245)), (i, SIZE - 1, (95, 140, 160)), (SIZE - 1, i, (95, 140, 160))):
+            edge[x, y] = c + (255,)
     save(glass, "block", "arc_glass.png")
     save(machines["controller_front"], "block", "reactor_controller.png")
     # the capacitor is violet and amber where the reactor is cyan and brass: red and blue swapped

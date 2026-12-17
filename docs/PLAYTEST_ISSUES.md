@@ -23,3 +23,4 @@ Casey's list from playing the showcase world. Each one is checked off only after
 - [~] 17. (fixed, waiting for Casey to check in game) The pylon base shows "Wrong size" and opens no GUI until the pylon is a valid build (base, 1 to 14 masts, crown), like the controllers.
 - [~] 18. (fixed, waiting for Casey to check in game) Sort buttons were also on the controller's output slot (same cause as 5: the old Barely Sorts jar).
 - [~] 19. (fixed, waiting for Casey to check in game) Every machine GUI was too wide (206); now the standard 176, with the chip window to the right of it.
+- [~] 20. (fixed, waiting for Casey to check in game) The glass texture has a solid border, 1 texel wide, in the block and in the formed machine's windows.
