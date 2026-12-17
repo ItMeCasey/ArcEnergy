@@ -217,7 +217,7 @@ public class ControllerBlockEntity extends ArcBlockEntity {
         }
         boolean wasFormed = min != null;
         boolean changed = !wasFormed || !done.min.equals(min) || !done.max.equals(max) || !done.buses.equals(buses)
-                || !java.util.Arrays.equals(done.windows, windows);
+                || !java.util.Arrays.equals(done.windows, windows) || !java.util.Arrays.equals(done.kinds, kinds);
         if (wasFormed && changed) {
             unform();
         }
