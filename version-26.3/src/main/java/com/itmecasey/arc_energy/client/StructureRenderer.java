@@ -43,7 +43,7 @@ public final class StructureRenderer implements BlockEntityRenderer<ControllerBl
         state.origin = min.subtract(controller.getBlockPos());
         state.time = controller.getLevel().getGameTime() % 24000L + partialTicks;
         state.shape = new StructureDraw.Shape(max.getX() - min.getX() + 1, max.getY() - min.getY() + 1, max.getZ() - min.getZ() + 1,
-                controller.kinds(), controller.kind == com.itmecasey.arc_energy.Kind.CAPACITOR, controller.running(),
+                controller.kinds(), controller.windows(), controller.kind == com.itmecasey.arc_energy.Kind.CAPACITOR, controller.running(),
                 controller.status() == ControllerBlockEntity.OVERHEATED,
                 cameraPosition.x - min.getX(), cameraPosition.y - min.getY(), cameraPosition.z - min.getZ());
     }

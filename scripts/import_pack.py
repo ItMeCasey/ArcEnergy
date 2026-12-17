@@ -70,6 +70,17 @@ def save(img, *path):
     img.save(full)
 
 
+def mirrored(casing):
+    """The middle 16 x 16 of a face, mirrored into 32 x 32: it joins itself on all four sides."""
+    mid = casing.crop((8, 8, 24, 24))
+    out = Image.new("RGBA", (SIZE, SIZE))
+    out.paste(mid, (0, 0))
+    out.paste(mid.transpose(Image.FLIP_LEFT_RIGHT), (16, 0))
+    out.paste(mid.transpose(Image.FLIP_TOP_BOTTOM), (0, 16))
+    out.paste(mid.transpose(Image.ROTATE_180), (16, 16))
+    return out
+
+
 def seamless(casing):
     """The casing tile with its gold corner brackets painted out, so plates meet edge to edge as one wall."""
     img = casing.copy()
@@ -100,6 +111,7 @@ def main():
         "bus": tile("parts", cell(680, 255, (977, 280, 1063, 362))),
         "casing": tile("parts", cell(680, 255, (1222, 280, 1308, 362))),
         "coil": tile("parts", cell(680, 255, (983, 410, 1058, 485))),
+        "coil_raw": tile("parts", cell(680, 255, (977, 404, 1063, 490)), inset=0.0),
         "ring": tile("parts", cell(680, 255, (1102, 404, 1188, 490))),
         "port": tile("parts", cell(680, 255, (1102, 280, 1188, 362))),
     }
@@ -152,11 +164,13 @@ def main():
     # the atlas the formed machines are drawn from: pack tiles for plates, ribs, pipes and the console
     atlas_path = os.path.join(ASSETS, "textures", "entity", "structure.png")
     atlas = Image.open(atlas_path).convert("RGBA")
-    plate_seamless = seamless(parts["casing"])
+    # the plain middle of the casing, mirrored on both axes, meets itself on every side: a wall of it has no per-block edges
+    plate_seamless = mirrored(parts["casing"])
     swap = lambda im: Image.merge("RGBA", (im.getchannel("B"), im.getchannel("G"), im.getchannel("R"), im.getchannel("A")))
-    put = {0: plate_seamless, 1: plate, 2: tint(plate_seamless, 0.6), 4: parts["coil"], 5: tint(plate_seamless, 0.7),
-           10: machines["controller_front"], 11: parts["bus"], 13: tint(plate_seamless, 0.8), 14: tint(plate_seamless, 1.12),
-           16: swap(machines["controller_front"]), 17: swap(parts["bus"])}
+    winding = parts["coil_raw"].crop((3, 2, 13, 30)).resize((SIZE, SIZE), Image.NEAREST)
+    put = {0: plate_seamless, 2: tint(plate_seamless, 0.62), 4: winding, 5: tint(plate_seamless, 0.7), 10: machines["controller_front"],
+           11: parts["bus"], 13: tint(plate_seamless, 0.8), 14: tint(plate_seamless, 1.12),
+           16: swap(machines["controller_front"]), 17: swap(parts["bus"]), 18: winding.rotate(90)}
     for index, img in put.items():
         atlas.paste(img, ((index % 4) * 32, (index // 4) * 32))
     atlas.save(atlas_path)

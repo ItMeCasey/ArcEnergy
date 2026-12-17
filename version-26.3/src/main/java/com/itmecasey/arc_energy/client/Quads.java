@@ -10,7 +10,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
  */
 final class Quads {
     static final int PLATE = 0, VENT = 1, TRIM = 2, BAND = 3, COIL = 4, FOOT = 5, GLASS = 6, CYAN = 7, VIOLET = 8, DARK = 9, CONSOLE = 10,
-            PORT = 11, TRUSS = 12, PILLAR = 13, CAP = 14, AMBER = 15, CONSOLE2 = 16, PORT2 = 17;
+            PORT = 11, TRUSS = 12, PILLAR = 13, CAP = 14, AMBER = 15, CONSOLE2 = 16, PORT2 = 17, COIL_H = 18;
     static final int FULL_BRIGHT = 15728880;
 
     private static final float TILE_U = 0.25F;

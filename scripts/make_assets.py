@@ -445,14 +445,70 @@ def clear_glass(n):
     return img
 
 
+def seamless_band(n, seed="sband"):
+    """A brass strip that runs on without a break: rivets every half block, no outline at the tile edge."""
+    img = Image.new("RGBA", (n, n))
+    r = rng(seed)
+    px = img.load()
+    for y in range(n):
+        for x in range(n):
+            lit = 1.25 if y < 3 else 0.7 if y >= n - 3 else 1.0
+            c = shade(BRASS, lit)
+            px[x, y] = tuple(max(0, min(255, v + r.randint(-5, 5))) for v in c) + (255,)
+    for x in (4, 20):
+        px[x, n // 2] = shade(BRASS, 1.5) + (255,)
+        px[x + 1, n // 2 + 1] = shade(BRASS, 0.5) + (255,)
+    return img
+
+
+def seamless_vent(n, seed="svent"):
+    """Slats that run across tile edges."""
+    img = Image.new("RGBA", (n, n))
+    fill(img, (0, 0, n, n), shade(METAL, 0.8), grain=4, seed=seed)
+    px = img.load()
+    for y in range(n):
+        for x in range(n):
+            if y % 8 in (2, 3, 4):
+                px[x, y] = BLACK + (255,)
+            elif y % 8 == 5:
+                px[x, y] = shade(METAL, 1.35) + (255,)
+    return img
+
+
+def seamless_truss(n, seed="struss"):
+    """A lattice whose lines meet at the tile corners, so neighbors join into one diamond pattern."""
+    img = Image.new("RGBA", (n, n))
+    fill(img, (0, 0, n, n), DARK, grain=3, seed=seed)
+    d = ImageDraw.Draw(img)
+    for off in (0, 1):
+        d.line((0, off, n - 1 - off, n - 1), fill=TRIM + (255,))
+        d.line((off, 0, n - 1, n - 1 - off), fill=TRIM + (255,))
+        d.line((0, n - 1 - off, n - 1 - off, 0), fill=TRIM + (255,))
+        d.line((off, n - 1, n - 1, off), fill=TRIM + (255,))
+    return img
+
+
+def seamless_trim(n, seed="strim"):
+    img = Image.new("RGBA", (n, n))
+    fill(img, (0, 0, n, n), shade(METAL, 0.7), grain=4, seed=seed)
+    px = img.load()
+    for x in range(n):
+        px[x, 0] = shade(METAL, 1.3) + (255,)
+        px[x, n - 1] = shade(METAL, 0.45) + (255,)
+    return img
+
+
 def make_atlas():
-    """The formed machines' pieces, 32 x 32 each, 4 across and 5 down. The index of each is a constant in Quads.java."""
+    """The formed machines' materials, 32 x 32 each, 4 across and 5 down. The index of each is a constant in Quads.java.
+
+    Every one is seamless: it meets itself on all four sides, so a wall made of them has no seams or brackets of its own. The pack
+    tiles for the plate, the pillar and the coil are put over these by import_pack.py."""
     n = 32
     tiles = [
-        panel(n, "t_plate"), vent(n), trim_bar(n), band(n), ribs(n, COPPER, False, "t_ribs"), panel(n, "t_foot", shade(TRIM, 0.85)),
+        panel(n, "t_plate"), seamless_vent(n), seamless_trim(n), seamless_band(n), ribs(n, COPPER, False, "t_ribs"), panel(n, "t_foot", shade(TRIM, 0.85)),
         clear_glass(n), glow(n, CYAN, "t_cyan"), glow(n, VIOLET, "t_violet"), Image.new("RGBA", (n, n), DARK + (255,)), console(n),
-        pipe(n), truss(n), panel(n, "t_pillar", shade(METAL, 0.85)), panel(n, "t_cap", shade(METAL, 1.15)), glow(n, AMBER, "t_amber"),
-        console(n, "t_console2"), pipe(n, "t_port2"),
+        pipe(n), seamless_truss(n), panel(n, "t_pillar", shade(METAL, 0.85)), panel(n, "t_cap", shade(METAL, 1.15)), glow(n, AMBER, "t_amber"),
+        console(n, "t_console2"), pipe(n, "t_port2"), ribs(n, COPPER, True, "t_ribs_h"),
     ]
     img = Image.new("RGBA", (128, 160))
     for i, tile in enumerate(tiles):
