@@ -11,5 +11,5 @@ $slot = (Join-Path $env:USERPROFILE '.claude\tools\gradle-slot.sh') -replace '\\
 $mods = 'H:/Minecraft Projects'
 $bei = "$mods/BEI/versions/mc26.3/neoforge/build/libs/bei-neoforge-26.3-2026.12.1.jar"
 $smwti = "$mods/SMWTI/versions/mc26.3/neoforge/build/libs/smwti-neoforge-26.3-2026.11.7.jar"
-$sorts = "$mods/BarelySorts/neoforge-26.3/build/libs/barelysorts-neoforge-mc26.3-2026.11.1.jar"
+$sorts = "$mods/BarelySorts/neoforge-26.3/build/libs/barelysorts-neoforge-mc26.3-2026.12.4.jar"
 & $bash $slot ./gradlew runClient --no-daemon -PdevTools "-PbeiJar=$bei" "-PsmwtiJar=$smwti" "-PsortsJar=$sorts"

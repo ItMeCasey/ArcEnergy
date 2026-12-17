@@ -48,8 +48,8 @@ public class ArcScreen extends CoreContainerScreen<ArcMenu> {
                     Component.translatable("gui.arc_energy.progress")));
         }
         if (kind == Kind.REACTOR) {
-            heat = addRenderableWidget(new ProgressBar(panelLeft() + 34, panelTop() + 41, 100, 4, Component.translatable("gui.arc_energy.heat")));
-            fuel = addRenderableWidget(new ProgressBar(panelLeft() + 34, panelTop() + 78, 100, 3, Component.translatable("gui.arc_energy.fuel")));
+            heat = addRenderableWidget(new ProgressBar(panelLeft() + 34, panelTop() + 41, 90, 4, Component.translatable("gui.arc_energy.heat")));
+            fuel = addRenderableWidget(new ProgressBar(panelLeft() + 34, panelTop() + 78, 90, 3, Component.translatable("gui.arc_energy.fuel")));
         }
     }
 
@@ -80,7 +80,7 @@ public class ArcScreen extends CoreContainerScreen<ArcMenu> {
             int status = menu.stat(2);
             canvas.text(Component.translatable("status.arc_energy." + status), x + 34, y + (kind == Kind.REACTOR ? 47 : 42), status == 0 ? text : 0xFFE8742C);
             if (menu.stat(3) > 0) {
-                canvas.text(Component.translatable("gui.arc_energy.size", menu.stat(3), menu.stat(4), menu.stat(5)), x + (kind == Kind.REACTOR ? 118 : 34),
+                canvas.text(Component.translatable("gui.arc_energy.size", menu.stat(3), menu.stat(4), menu.stat(5)), x + (kind == Kind.REACTOR ? 100 : 34),
                         y + (kind == Kind.REACTOR ? 47 : 52), muted);
             }
         }

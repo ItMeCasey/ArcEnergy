@@ -19,7 +19,7 @@ import net.minecraft.world.item.ItemStack;
 
 /** One menu for every Arc Energy screen; the kind says which slots it has. */
 public class ArcMenu extends AbstractContainerMenu {
-    public static final int WIDTH = 206;
+    public static final int WIDTH = 176;
     public static final int LIFT = UpgradeStripLayout.Y;
 
     /** The chip slots, in a window a few pixels clear of the panel's right edge. */
@@ -43,7 +43,7 @@ public class ArcMenu extends AbstractContainerMenu {
         int[][] plain = switch (kind) {
             case PULVERIZER -> new int[][] {{48, 53}, {110, 53}};
             case REFINER -> new int[][] {{34, 53}, {56, 53}, {118, 53}};
-            case REACTOR -> new int[][] {{34, 57}, {70, 57}, {92, 57}, {146, 57}};
+            case REACTOR -> new int[][] {{34, 57}, {62, 57}, {80, 57}, {140, 57}};
             default -> new int[0][];
         };
         for (int i = 0; i < kind.slots(); i++) {
