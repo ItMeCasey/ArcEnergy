@@ -37,6 +37,10 @@ final class StructureDraw {
             roof(q, s);
             floorAndCeiling(q, s);
             inside(q, s, time);
+            if (s.running()) {
+                bolts(q, s, time);
+            }
+            pipes(q, s);
         }
     }
 
@@ -58,8 +62,12 @@ final class StructureDraw {
                     if (!s.shell(k)) {
                         continue;
                     }
+                    boolean corner = (x == 0 || x == s.w() - 1) && (z == 0 || z == s.d() - 1);
+                    if (corner) {
+                        pillar(q, s, x, y, z);
+                    }
                     for (int f = 0; f < 6; f++) {
-                        if (s.kind(x + STEP[f][0], y + STEP[f][1], z + STEP[f][2]) != -1) {
+                        if (s.kind(x + STEP[f][0], y + STEP[f][1], z + STEP[f][2]) != -1 || corner && f < 4) {
                             continue;
                         }
                         face(q, s, k, f, x, y, z);
@@ -73,7 +81,10 @@ final class StructureDraw {
         boolean side = f < 4;
         boolean corner = (x == 0 || x == s.w() - 1) && (z == 0 || z == s.d() - 1);
         if (k == GLASS) {
-            q.side(f, x, y, z, x + 1, y + 1, z + 1, Quads.GLASS);
+            // the pane sits a little back from the wall, inside its frame
+            double in = 0.2;
+            q.side(f, x - STEP[f][0] * in, y - STEP[f][1] * in, z - STEP[f][2] * in, x + 1 - STEP[f][0] * in, y + 1 - STEP[f][1] * in,
+                    z + 1 - STEP[f][2] * in, Quads.GLASS);
             frame(q, s, f, x, y, z);
             return;
         }
@@ -84,13 +95,11 @@ final class StructureDraw {
             tile = s.capacitor() ? Quads.CONSOLE2 : Quads.CONSOLE;
         } else if (!side) {
             tile = f == 4 ? Quads.CAP : Quads.FOOT;
-        } else if (corner) {
-            tile = Quads.PILLAR;
         } else if (y == 0) {
             tile = Quads.FOOT;
         } else if (y == 1 && (x + z) % 2 == 0) {
             tile = Quads.VENT;
-        } else if (s.h() >= 7 && y == s.h() - 2) {
+        } else if (s.h() >= 5 && y == s.h() - 2) {
             tile = Quads.TRUSS;
         } else {
             tile = Quads.PLATE;
@@ -104,6 +113,31 @@ final class StructureDraw {
             q.light = Quads.FULL_BRIGHT;
             relief(q, f, x + 0.0, y + 0.42, z, 0.16, 0.03, s.capacitor() ? Quads.AMBER : Quads.CYAN);
             q.light = save;
+        }
+    }
+
+    /** A corner pillar: stands proud of the walls, with a foot, a cap, a copper inlay up each outer face and the brass band wrapped round it. */
+    private static void pillar(Quads q, Shape s, int x, int y, int z) {
+        double out = 0.14;
+        double ex0 = x == 0 ? -out : 0;
+        double ex1 = x == s.w() - 1 ? out : 0;
+        double ez0 = z == 0 ? -out : 0;
+        double ez1 = z == s.d() - 1 ? out : 0;
+        boolean foot = y == 0;
+        boolean cap = y == s.h() - 1;
+        double grow = foot || cap ? 0.12 : 0;
+        int tile = foot ? Quads.FOOT : cap ? Quads.CAP : Quads.PILLAR;
+        q.box(x + ex0 - grow * (x == 0 ? 1 : 0), y, z + ez0 - grow * (z == 0 ? 1 : 0), x + 1 + ex1 + grow * (x != 0 ? 1 : 0), y + 1,
+                z + 1 + ez1 + grow * (z != 0 ? 1 : 0), tile);
+        if (!foot && !cap) {
+            double sx = x == 0 ? x + ex0 - 0.05 : x + 1 + ex1;
+            double sz = z == 0 ? z + ez0 - 0.05 : z + 1 + ez1;
+            // the inlay on the face that looks along x and on the one that looks along z
+            q.box(sx, y, z + 0.35, sx + 0.05, y + 1, z + 0.65, Quads.COIL);
+            q.box(x + 0.35, y, sz, x + 0.65, y + 1, sz + 0.05, Quads.COIL);
+            if (bandRow(s, y)) {
+                q.box(x + ex0 - 0.07, y + 0.28, z + ez0 - 0.07, x + 1 + ex1 + 0.07, y + 0.72, z + 1 + ez1 + 0.07, Quads.BAND);
+            }
         }
     }
 
@@ -181,6 +215,14 @@ final class StructureDraw {
                 q.box(cx + sx * rx - wd * 0.8, h, cz + sz * rz - wd * 0.8, cx + sx * rx + wd * 0.8, h + tall + 0.1, cz + sz * rz + wd * 0.8, Quads.PILLAR);
             }
         }
+        for (int sx = 0; sx < 2; sx++) {
+            for (int sz = 0; sz < 2; sz++) {
+                double px = sx == 0 ? -0.1 : w - 0.9;
+                double pz = sz == 0 ? -0.1 : d - 0.9;
+                q.box(px, h, pz, px + 1, h + 0.3, pz + 1, Quads.CAP);
+                q.box(px + 0.25, h + 0.3, pz + 0.25, px + 0.75, h + 0.4, pz + 0.75, Quads.TRIM);
+            }
+        }
         int save = q.light;
         q.light = Quads.FULL_BRIGHT;
         int pad = s.overheated() ? Quads.VIOLET : s.capacitor() ? Quads.VIOLET : Quads.CYAN;
@@ -201,6 +243,84 @@ final class StructureDraw {
             q.side(4, 1, 1, 1, s.w() - 1, 1, s.d() - 1, Quads.DARK);
             q.side(5, 1, s.h() - 1, 1, s.w() - 1, s.h() - 1, s.d() - 1, Quads.DARK);
         }
+    }
+
+    /** Lightning between the core and the walls: short bolts that step along the axes and change every few ticks. */
+    private static void bolts(Quads q, Shape s, float time) {
+        int save = q.light;
+        int color = q.color;
+        q.light = Quads.FULL_BRIGHT;
+        q.color = 0xFFFFFFFF;
+        int tile = s.capacitor() ? Quads.VIOLET : Quads.CYAN;
+        double cx = s.w() / 2.0;
+        double cz = s.d() / 2.0;
+        long beat = (long) (time / 3);
+        for (int i = 0; i < 6; i++) {
+            java.util.Random r = new java.util.Random(beat * 7919L + i * 104729L);
+            double x = cx + (r.nextDouble() - 0.5) * 0.5;
+            double y = 1.4 + r.nextDouble() * Math.max(0.5, s.h() - 3.2);
+            double z = cz + (r.nextDouble() - 0.5) * 0.5;
+            double tx = r.nextBoolean() ? 1.6 : s.w() - 1.6;
+            double tz = r.nextBoolean() ? 1.6 : s.d() - 1.6;
+            for (int step = 0; step < 7; step++) {
+                double nx = x + (tx - x) * 0.3 + (r.nextDouble() - 0.5) * 0.8;
+                double nz = z + (tz - z) * 0.3 + (r.nextDouble() - 0.5) * 0.8;
+                double ny = y + (r.nextDouble() - 0.5) * 1.0;
+                q.box(Math.min(x, nx) - 0.03, y - 0.03, z - 0.03, Math.max(x, nx) + 0.03, y + 0.03, z + 0.03, tile);
+                q.box(nx - 0.03, Math.min(y, ny) - 0.03, z - 0.03, nx + 0.03, Math.max(y, ny) + 0.03, z + 0.03, tile);
+                q.box(nx - 0.03, ny - 0.03, Math.min(z, nz) - 0.03, nx + 0.03, ny + 0.03, Math.max(z, nz) + 0.03, tile);
+                x = nx;
+                y = ny;
+                z = nz;
+            }
+        }
+        q.light = save;
+        q.color = color;
+    }
+
+    /** Copper pipe along the foot of each wall that has a bus or the console, and up from the plinth to each bus. */
+    private static void pipes(Quads q, Shape s) {
+        boolean[] wall = new boolean[4];
+        for (int y = 1; y < s.h() - 1; y++) {
+            for (int z = 0; z < s.d(); z++) {
+                for (int x = 0; x < s.w(); x++) {
+                    int k = s.kind(x, y, z);
+                    if (k != BUS && k != CONTROLLER) {
+                        continue;
+                    }
+                    for (int f = 0; f < 4; f++) {
+                        if (s.kind(x + STEP[f][0], y, z + STEP[f][2]) != -1) {
+                            continue;
+                        }
+                        wall[f] = true;
+                        if (k == BUS) {
+                            double pd = 0.14;
+                            switch (f) {
+                                case 0 -> q.box(x + 0.35, 1.2, z - pd, x + 0.65, y + 0.5, z - pd + 0.2, Quads.COIL);
+                                case 1 -> q.box(x + 0.35, 1.2, z + 1 + pd - 0.2, x + 0.65, y + 0.5, z + 1 + pd, Quads.COIL);
+                                case 2 -> q.box(x - pd, 1.2, z + 0.35, x - pd + 0.2, y + 0.5, z + 0.65, Quads.COIL);
+                                default -> q.box(x + 1 + pd - 0.2, 1.2, z + 0.35, x + 1 + pd, y + 0.5, z + 0.65, Quads.COIL);
+                            }
+                        } else {
+                            // the console stands out of its wall in a frame
+                            double o = 0.12;
+                            switch (f) {
+                                case 0 -> q.box(x + 0.05, y + 0.05, z - o, x + 0.95, y + 0.1, z, Quads.TRIM);
+                                case 1 -> q.box(x + 0.05, y + 0.05, z + 1, x + 0.95, y + 0.1, z + 1 + o, Quads.TRIM);
+                                case 2 -> q.box(x - o, y + 0.05, z + 0.05, x, y + 0.1, z + 0.95, Quads.TRIM);
+                                default -> q.box(x + 1, y + 0.05, z + 0.05, x + 1 + o, y + 0.1, z + 0.95, Quads.TRIM);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        double w = s.w();
+        double d = s.d();
+        if (wall[0]) q.box(0.9, 0.5, -0.12, w - 0.9, 0.85, 0.05, Quads.COIL);
+        if (wall[1]) q.box(0.9, 0.5, d - 0.05, w - 0.9, 0.85, d + 0.12, Quads.COIL);
+        if (wall[2]) q.box(-0.12, 0.5, 0.9, 0.05, 0.85, d - 0.9, Quads.COIL);
+        if (wall[3]) q.box(w - 0.05, 0.5, 0.9, w + 0.12, 0.85, d - 0.9, Quads.COIL);
     }
 
     private static boolean linked(int k) {
