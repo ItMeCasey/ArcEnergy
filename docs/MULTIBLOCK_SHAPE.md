@@ -14,6 +14,7 @@ Worked out one step at a time on a 5 x 5 x 9 reactor, drawn as a gray wireframe 
 10. The bottom: panels (plates) round the outside; the middle 3 x 3 is checkered, vents and plates alternating, with a vent in each corner and in the middle of that 3 x 3.
 11. The window frame is drawn inside the glass area, along its edge: amber on the reactor, cyan on the capacitor.
 12. The coil ring's four corner pieces are diagonal: each corner block has its outer corner cut off, half a block each way, leaving a diagonal face.
-13. The inside. The smallest box is 5 x 5 x 5, so the interior is at least 3 x 3 x 3. In every layer of the interior: coil core in the middle column, stabilizer frames in the four corner columns, the four columns between them empty. A bigger box repeats that 3 x 3 pattern across its interior, centred. A coil core may touch the floor and the ceiling but never one of the four walls, so a coil the pattern would put against a wall is left empty.
+13. The size. A reactor can only be an odd size on each side (5, 7, 9, 11 and so on), never even, so it always has one middle block. The smallest is 5 x 5 x 5.
+14. The inside. The interior is at least 3 x 3 x 3. Counting out from the exact middle, a coil core goes wherever both the column offset and the row offset are even (every other column); a stabilizer frame goes wherever both are odd; every other place is empty. A coil core may touch the floor and the ceiling but never one of the four walls, so a coil that would land against a wall is left empty. In the 5 x 5 x 5 minimum that is one coil in the middle and a stabilizer in each corner column. The same layout runs through every layer, floor to ceiling.
 
 More is added only when Casey says so.
