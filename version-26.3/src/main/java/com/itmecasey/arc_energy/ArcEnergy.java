@@ -45,7 +45,9 @@ public final class ArcEnergy {
         BarelyCoreRegistrations.registerAll(Registries.ITEM, items);
 
         List<Entry<BlockEntityType<?>>> types = new ArrayList<>();
-        ModContent.types().forEach((name, type) -> types.add(new Entry<>(ModInfo.ID, name, id -> type.get())));
+        for (String name : Names.ENTITIES) {
+            types.add(new Entry<>(ModInfo.ID, name, id -> ModContent.type(name)));
+        }
         BarelyCoreRegistrations.registerAll(Registries.BLOCK_ENTITY_TYPE, types);
 
         List<Entry<DataComponentType<?>>> components = List.of(new Entry<>(ModInfo.ID, "from", id -> ModContent.FROM));

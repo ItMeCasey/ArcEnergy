@@ -18,7 +18,6 @@ import com.itmecasey.barelycore.api.registration.BarelyCoreRegistrations;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.function.Supplier;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
@@ -146,14 +145,14 @@ public final class ModContent {
         return entity("pylon_base", PylonBlockEntity::new);
     }
 
-    public static Map<String, Supplier<BlockEntityType<?>>> types() {
-        Map<String, Supplier<BlockEntityType<?>>> out = new LinkedHashMap<>();
-        out.put("arc_pulverizer", ModContent::pulverizerType);
-        out.put("resonance_refiner", ModContent::refinerType);
-        out.put("reactor_controller", ModContent::reactorType);
-        out.put("capacitor_controller", ModContent::capacitorType);
-        out.put("matrix_bus", ModContent::busType);
-        out.put("pylon_base", ModContent::pylonType);
-        return out;
+    public static BlockEntityType<?> type(String name) {
+        return switch (name) {
+            case "arc_pulverizer" -> pulverizerType();
+            case "resonance_refiner" -> refinerType();
+            case "reactor_controller" -> reactorType();
+            case "capacitor_controller" -> capacitorType();
+            case "matrix_bus" -> busType();
+            default -> pylonType();
+        };
     }
 }
