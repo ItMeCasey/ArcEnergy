@@ -1,0 +1,141 @@
+"""Draws the agreed base shape of the reactor (docs/MULTIBLOCK_SHAPE.md) as an isometric view, a front view and a top-down view.
+
+Run: python scripts/shape_views.py   (writes docs/reference/view_iso.png, view_front.png, view_topdown.png)
+"""
+import math
+import os
+from PIL import Image, ImageDraw
+
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "reference")
+W_, D_, H_ = 5, 5, 9
+G = (120, 124, 134)
+PLATE = (96, 100, 112); BLUE = (120, 200, 255); ORANGE = (255, 150, 40); GREEN = (90, 220, 120); VENT = (190, 110, 230); COIL = (214, 128, 70)
+PT = (86, 102, 180, 255); PL = (60, 72, 130, 255); PR = (44, 54, 100, 255); PE = (160, 176, 255, 255)
+SHAFT = 0.25      # half the width of the pillar between its two ends: the shaft is half a block thick
+END = 0.5         # half the width of its bottom and top block: twice as wide, one block thick, centred on the corner
+
+
+def kind(face, u, v):
+    if face == "s" and v == 1 and u == 2:
+        return ORANGE
+    if face == "s" and v == 1 and u in (1, 3):
+        return GREEN
+    if v == 0 and u in (1, 2, 3):
+        return VENT
+    if 2 <= v <= 7 and u in (1, 2, 3):
+        return BLUE
+    return PLATE
+
+
+def roof_kind(x, z):
+    return VENT if x in (0, 4) or z in (0, 4) or (x == 2 and z == 2) else PLATE
+
+
+# ---- isometric
+S = 60
+ang = math.radians(30)
+
+
+def P(x, y, z):
+    return ((x - z) * math.cos(ang) * S + 560, (x + z) * math.sin(ang) * S - y * S + 590)
+
+
+def iso():
+    base = Image.new("RGBA", (1120, 1080), (24, 24, 28, 255))
+    d = ImageDraw.Draw(base)
+
+    def pillar(dr, cx, cz):
+        # shaft, then the foot and the cap, each a block thick and twice as wide
+        for (y0, y1, h) in ((1, H_ - 1, SHAFT), (0, 1, END), (H_ - 1, H_, END)):
+            x0, x1, z0, z1 = cx - h, cx + h, cz - h, cz + h
+            dr.polygon([P(x0, y1, z0), P(x1, y1, z0), P(x1, y1, z1), P(x0, y1, z1)], fill=PT, outline=PE)
+            dr.polygon([P(x0, y0, z1), P(x1, y0, z1), P(x1, y1, z1), P(x0, y1, z1)], fill=PL, outline=PE)
+            dr.polygon([P(x1, y0, z0), P(x1, y0, z1), P(x1, y1, z1), P(x1, y1, z0)], fill=PR, outline=PE)
+
+    for cx, cz in [(0, 0), (5, 0), (0, 5)]:
+        pillar(d, cx, cz)
+    over = Image.new("RGBA", base.size, (0, 0, 0, 0))
+    od = ImageDraw.Draw(over)
+
+    def side(face, u, v):
+        if face == "n":
+            return [(u, v, 0), (u + 1, v, 0), (u + 1, v + 1, 0), (u, v + 1, 0)]
+        if face == "s":
+            return [(u, v, D_), (u + 1, v, D_), (u + 1, v + 1, D_), (u, v + 1, D_)]
+        if face == "w":
+            return [(0, v, u), (0, v, u + 1), (0, v + 1, u + 1), (0, v + 1, u)]
+        return [(W_, v, u), (W_, v, u + 1), (W_, v + 1, u + 1), (W_, v + 1, u)]
+
+    for face in "nwse":
+        for u in range(5):
+            for v in range(H_):
+                c = kind(face, u, v)
+                od.polygon([P(*p) for p in side(face, u, v)], fill=c + (230,), outline=(160, 164, 176, 255))
+    for x in range(5):
+        for z in range(5):
+            od.polygon([P(x, H_, z), P(x + 1, H_, z), P(x + 1, H_, z + 1), P(x, H_, z + 1)], fill=roof_kind(x, z) + (240,), outline=(160, 164, 176, 255))
+    out = Image.alpha_composite(base, over)
+    cd = ImageDraw.Draw(out)
+    TOP = COIL + (255,); LEFT = (160, 92, 50, 255); RIGHT = (120, 66, 36, 255); EDGE = (250, 190, 130, 255)
+    for x in range(1, 4):
+        for z in range(1, 4):
+            if x == 2 and z == 2:
+                continue
+            y = H_
+            cd.polygon([P(x, y + 1, z), P(x + 1, y + 1, z), P(x + 1, y + 1, z + 1), P(x, y + 1, z + 1)], fill=TOP, outline=EDGE)
+            cd.polygon([P(x, y, z + 1), P(x + 1, y, z + 1), P(x + 1, y + 1, z + 1), P(x, y + 1, z + 1)], fill=LEFT, outline=EDGE)
+            cd.polygon([P(x + 1, y, z), P(x + 1, y, z + 1), P(x + 1, y + 1, z + 1), P(x + 1, y + 1, z)], fill=RIGHT, outline=EDGE)
+    pillar(cd, 5, 5)
+    out.convert("RGB").save(os.path.join(OUT, "view_iso.png"))
+
+
+# ---- front, straight on
+def front():
+    S2 = 70
+    ox, oy = 100, 60
+    H = H_ + 1
+    im = Image.new("RGB", (5 * S2 + 200, H * S2 + 120), (24, 24, 28))
+    d = ImageDraw.Draw(im)
+    for u in range(5):
+        for v in range(H_):
+            x0 = ox + u * S2
+            y0 = oy + (H - 1 - v) * S2
+            d.rectangle((x0, y0, x0 + S2, y0 + S2), fill=kind("s", u, v), outline=G)
+    for u in range(1, 4):
+        d.rectangle((ox + u * S2, oy, ox + u * S2 + S2, oy + S2), fill=COIL, outline=(250, 190, 130))
+    for cx in (0, 5):
+        px = ox + cx * S2
+        d.rectangle((px - S2 // 4, oy + S2, px + S2 // 4, oy + H * S2), fill=PT[:3], outline=PE[:3])
+        d.rectangle((px - S2 // 2, oy + S2, px + S2 // 2, oy + 2 * S2), fill=PT[:3], outline=PE[:3])          # the cap
+        d.rectangle((px - S2 // 2, oy + (H - 1) * S2, px + S2 // 2, oy + H * S2), fill=PT[:3], outline=PE[:3])  # the foot
+    d.text((10, 8), "FRONT (south), straight on", fill=(230, 230, 236))
+    im.save(os.path.join(OUT, "view_front.png"))
+
+
+# ---- from above
+def topdown():
+    S3 = 90
+    ox, oy = 100, 70
+    im = Image.new("RGB", (5 * S3 + 200, 5 * S3 + 140), (24, 24, 28))
+    d = ImageDraw.Draw(im)
+    for x in range(5):
+        for z in range(5):
+            d.rectangle((ox + x * S3, oy + z * S3, ox + x * S3 + S3, oy + z * S3 + S3), fill=roof_kind(x, z), outline=G)
+    for x in range(1, 4):
+        for z in range(1, 4):
+            if x == 2 and z == 2:
+                continue
+            d.rectangle((ox + x * S3 + 6, oy + z * S3 + 6, ox + x * S3 + S3 - 6, oy + z * S3 + S3 - 6), fill=COIL, outline=(250, 190, 130))
+    for cx in (0, 5):
+        for cz in (0, 5):
+            px, pz = ox + cx * S3, oy + cz * S3
+            d.rectangle((px - S3 // 2, pz - S3 // 2, px + S3 // 2, pz + S3 // 2), fill=PT[:3], outline=PE[:3])   # the cap, a block wide
+            d.rectangle((px - S3 // 4, pz - S3 // 4, px + S3 // 4, pz + S3 // 4), fill=(110, 126, 205), outline=PE[:3])
+    d.text((10, 8), "TOP-DOWN (front at the bottom): the cap of each pillar is a full block wide, centred on the corner", fill=(230, 230, 236))
+    im.save(os.path.join(OUT, "view_topdown.png"))
+
+
+if __name__ == "__main__":
+    iso()
+    front()
+    topdown()
