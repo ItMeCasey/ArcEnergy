@@ -14,5 +14,6 @@ Worked out one step at a time on a 5 x 5 x 9 reactor, drawn as a gray wireframe 
 10. The bottom: panels (plates) round the outside; the middle 3 x 3 is checkered, vents and plates alternating, with a vent in each corner and in the middle of that 3 x 3.
 11. The window frame is drawn inside the glass area, along its edge: amber on the reactor, cyan on the capacitor.
 12. The coil ring's four corner pieces are diagonal: each corner block has its outer corner cut off, half a block each way, leaving a diagonal face.
+13. The inside. The smallest box is 5 x 5 x 5, so the interior is at least 3 x 3 x 3. In every layer of the interior: coil core in the middle column, stabilizer frames in the four corner columns, and the four columns between them empty. A bigger box repeats that 3 x 3 pattern across its interior, as often as it fits.
 
 More is added only when Casey says so.
