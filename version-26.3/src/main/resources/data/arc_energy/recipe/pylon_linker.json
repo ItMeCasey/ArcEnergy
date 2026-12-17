@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "  D",
+    " C ",
+    "I  "
+  ],
+  "key": {
+    "D": "arc_energy:resonite_dust",
+    "C": "minecraft:copper_ingot",
+    "I": "minecraft:iron_ingot"
+  },
+  "result": {
+    "id": "arc_energy:pylon_linker",
+    "count": 1
+  }
+}

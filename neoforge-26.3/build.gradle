@@ -17,7 +17,9 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 sourceSets {
     main {
         java.srcDir '../common/src/main/java'
+        java.srcDir '../version-26.3/src/main/java'
         resources.srcDir '../common/src/main/resources'
+        resources.srcDir '../version-26.3/src/main/resources'
         // The headless self test only exists with -PdevTools; release jars never contain it.
         if (project.hasProperty('devTools')) {
             java.srcDir 'src/dev/java'
@@ -58,11 +60,30 @@ repositories {
             credentials { username = imcUser; password = imcPass }
             content { includeGroup 'com.itmecasey' }
         }
+        maven {
+            url = 'https://itmecasey.com/maven'
+            credentials { username = imcUser; password = imcPass }
+            content { includeGroup 'curse.maven'; includeGroup 'me.shedaniel.cloth' }
+        }
     }
 }
 
 dependencies {
     implementation "com.itmecasey:barelycore:${minecraft_version}-neoforge-${barelycore_version}"
+    implementation "com.itmecasey:arceffects:${minecraft_version}-neoforge-${arceffects_version}"
+    implementation "com.itmecasey:arcdriller:${minecraft_version}-neoforge-${arcdriller_version}"
+    compileOnly 'curse.maven:jei-238222:9453343'
+    compileOnly 'curse.maven:roughly-enough-items-310111:9090699'
+    compileOnly 'me.shedaniel.cloth:basic-math:0.6.1'
+    compileOnly 'curse.maven:architectury-api-419699:9111315'
+    compileOnly 'com.itmecasey:smwti-api:26.3-neoforge-2026.11.3'
+    compileOnly 'curse.maven:jade-324717:9042207'
+    def devMods = (project.findProperty('devMods') ?: '').toString().split(',')
+    if (devMods.contains('jei')) runtimeOnly 'curse.maven:jei-238222:9453343'
+    if (devMods.contains('jade')) runtimeOnly 'curse.maven:jade-324717:9042207'
+    if (project.hasProperty('beiJar')) runtimeOnly files(project.property('beiJar'))
+    if (project.hasProperty('smwtiJar')) runtimeOnly files(project.property('smwtiJar'))
+    if (project.hasProperty('modjsJar')) runtimeOnly files(project.property('modjsJar'))
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
@@ -79,7 +100,7 @@ tasks.withType(Test).configureEach {
 var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
     var replaceProperties = [
         minecraft_version_range: minecraft_version_range, neo_version_range: neo_version_range,
-        loader_version_range: loader_version_range, barelycore_version: barelycore_version,
+        loader_version_range: loader_version_range, barelycore_version: barelycore_version,  arceffects_version: arceffects_version, arcdriller_version: arcdriller_version,
         mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version,
         mod_authors: mod_authors, mod_description: mod_description,
     ]

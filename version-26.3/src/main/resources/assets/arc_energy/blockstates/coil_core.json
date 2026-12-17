@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "formed=false": {
+      "model": "arc_energy:block/coil_core"
+    },
+    "formed=true": {
+      "model": "arc_energy:block/coil_core"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "arc_energy:item/charged_arc_fuel_rod"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CDC",
+    "DOD",
+    "CBC"
+  ],
+  "key": {
+    "C": "arc_energy:reactor_casing",
+    "D": "minecraft:diamond",
+    "O": "arc_energy:coil_core",
+    "B": "arc_energy:matrix_bus"
+  },
+  "result": {
+    "id": "arc_energy:reactor_controller",
+    "count": 1
+  }
+}

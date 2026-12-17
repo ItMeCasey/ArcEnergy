@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IRI",
+    "RGR",
+    "IRI"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "R": "arc_energy:resonite_dust",
+    "G": "minecraft:glass"
+  },
+  "result": {
+    "id": "arc_energy:stabilizer_frame",
+    "count": 2
+  }
+}

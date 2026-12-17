@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CRC",
+    "RDR",
+    "CRC"
+  ],
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "R": "minecraft:redstone",
+    "D": "arc_energy:astrite_dust"
+  },
+  "result": {
+    "id": "arc_energy:coil_core",
+    "count": 2
+  }
+}

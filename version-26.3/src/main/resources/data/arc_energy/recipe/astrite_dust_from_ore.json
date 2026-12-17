@@ -1,0 +1,12 @@
+{
+  "type": "arc_energy:pulverizing",
+  "ingredients": [
+    "arc_energy:astrite_ore"
+  ],
+  "result": {
+    "id": "arc_energy:astrite_dust",
+    "count": 2
+  },
+  "energy": 20000,
+  "time": 100
+}

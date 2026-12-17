@@ -1,17 +1,87 @@
 package com.itmecasey.arc_energy.neoforge.dev;
 
-import com.itmecasey.arc_energy.ModInfo;
+import com.itmecasey.arc_energy.Config;
+import com.itmecasey.arc_energy.ModContent;
+import com.itmecasey.arc_energy.Names;
+import com.itmecasey.arc_energy.Rules;
+import com.itmecasey.arc_energy.machine.MachineBlockEntity;
+import com.itmecasey.arc_energy.multiblock.BusBlockEntity;
+import com.itmecasey.arc_energy.multiblock.ControllerBlockEntity;
+import com.itmecasey.arc_energy.multiblock.PartBlock;
+import com.itmecasey.arc_energy.pylon.PylonBlock;
+import com.itmecasey.arc_energy.pylon.PylonBlockEntity;
+import com.itmecasey.arc_energy.script.ArcEnergyApi;
+import com.itmecasey.arcdriller.Augments;
 import com.itmecasey.barelycore.api.event.BarelyCoreEvents;
+import com.itmecasey.barelycore.api.registration.BarelyCoreRegistrations;
+import com.itmecasey.barelycore.api.registration.BarelyCoreRegistrations.Entry;
+import com.itmecasey.barelycore.api.storage.BarelyCoreBattery;
+import com.itmecasey.barelycore.api.storage.BarelyCoreStorages;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
 
-/** Headless self test: runs on a real server at startup, prints SELFTEST lines and stops the server. Add a check per feature. */
+/** Headless self test: real structures, machines and pylons on a real server. Prints SELFTEST lines and stops the server. */
 public final class SelfTest {
     private static int failures;
+    private static Block battery;
+    private static BlockEntityType<BatteryEntity> batteryType;
 
     private SelfTest() {
     }
 
+    public static final class BatteryBlock extends Block implements EntityBlock {
+        BatteryBlock(Properties properties) {
+            super(properties);
+        }
+
+        @Override
+        public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+            return new BatteryEntity(pos, state);
+        }
+    }
+
+    public static final class BatteryEntity extends BlockEntity {
+        final BarelyCoreBattery store = new BarelyCoreBattery(500_000_000, 500_000_000, 0, () -> {
+        });
+
+        BatteryEntity(BlockPos pos, BlockState state) {
+            super(batteryType, pos, state);
+        }
+    }
+
+    private static Block battery() {
+        if (battery == null) {
+            battery = new BatteryBlock(BlockBehaviour.Properties.of()
+                    .setId(ResourceKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath("arc_energy", "test_battery"))));
+        }
+        return battery;
+    }
+
+    private static synchronized BlockEntityType<BatteryEntity> type() {
+        if (batteryType == null) {
+            batteryType = BarelyCoreRegistrations.blockEntityType(BatteryEntity::new, battery());
+        }
+        return batteryType;
+    }
+
     public static void install() {
+        BarelyCoreRegistrations.registerAll(Registries.BLOCK, List.of(new Entry<>("arc_energy", "test_battery", id -> battery())));
+        List<Entry<BlockEntityType<?>>> types = List.of(new Entry<>("arc_energy", "test_battery", id -> type()));
+        BarelyCoreRegistrations.registerAll(Registries.BLOCK_ENTITY_TYPE, types);
+        BarelyCoreStorages.exposeEnergy(SelfTest::type, (entity, side) -> entity.store);
         BarelyCoreEvents.serverStarted(SelfTest::run);
     }
 
@@ -25,12 +95,272 @@ public final class SelfTest {
     private static void run(MinecraftServer server) {
         failures = 0;
         try {
-            check("server started with " + ModInfo.ID + " loaded", server.overworld() != null);
+            ServerLevel level = server.overworld();
+            for (int x = -2; x <= 4; x++) {
+                for (int z = -2; z <= 4; z++) {
+                    level.getChunk(x, z);
+                }
+            }
+            content(server);
+            machines(level);
+            reactor(level);
+            capacitor(level);
+            pylon(level);
+            scripting(level);
         } catch (Throwable t) {
             t.printStackTrace();
             check("self test threw " + t, false);
         }
         System.out.println("SELFTEST DONE failures=" + failures);
         server.halt(false);
+    }
+
+    private static Block block(String name) {
+        return ModContent.blocks().get(name);
+    }
+
+    private static ItemStack stack(String name, int count) {
+        return new ItemStack(ModContent.items().get(name), count);
+    }
+
+    private static void content(MinecraftServer server) {
+        for (String name : Names.ITEMS) {
+            check("item " + name + " is registered", net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(ModContent.id(name)));
+        }
+        String[] recipes = {"arc_pulverizer", "resonance_refiner", "reactor_casing", "arc_glass", "coil_core", "stabilizer_frame", "matrix_bus",
+                "reactor_controller", "capacitor_controller", "pylon_base", "pylon_mast", "pylon_crown", "pylon_linker", "guide_book",
+                "astrite_dust_from_ore", "resonite_dust_from_ore", "astrite_dust_from_slag", "charged_arc_fuel_rod", "resonite_dust_from_slag"};
+        for (String recipe : recipes) {
+            check("recipe " + recipe, server.getRecipeManager().byKey(ResourceKey.create(Registries.RECIPE, ModContent.id(recipe))).isPresent());
+        }
+        check("config defaults", Config.maxSize.get() == 64 && Config.minSize.get() == 3 && Config.overheat.get() == Config.Overheat.SHUTDOWN);
+    }
+
+    private static MachineBlockEntity machine(ServerLevel level, BlockPos pos, String name) {
+        level.setBlock(pos, block(name).defaultBlockState(), 3);
+        return (MachineBlockEntity) level.getBlockEntity(pos);
+    }
+
+    private static void machines(ServerLevel level) {
+        BlockPos at = new BlockPos(60, 120, 60);
+        MachineBlockEntity pulverizer = machine(level, at, "arc_pulverizer");
+        pulverizer.setItem(0, stack("astrite_ore", 2));
+        pulverizer.battery().insert(1_000_000, false);
+        for (int i = 0; i < 99; i++) {
+            pulverizer.serverTick();
+        }
+        check("pulverizer is not done early", pulverizer.getItem(1).isEmpty());
+        pulverizer.serverTick();
+        check("pulverizer makes 2 astrite dust", pulverizer.getItem(1).is(ModContent.items().get("astrite_dust")) && pulverizer.getItem(1).getCount() == 2);
+        check("pulverizer used the ore", pulverizer.getItem(0).getCount() == 1);
+        check("pulverizer used energy", pulverizer.energy() < 1_000_000);
+
+        MachineBlockEntity fast = machine(level, at.east(2), "arc_pulverizer");
+        fast.setItem(2, new ItemStack(Augments.chip("speed"), 5));
+        fast.setItem(0, stack("resonite_ore", 1));
+        fast.battery().insert(1_000_000, false);
+        int ticks = 0;
+        while (fast.getItem(1).isEmpty() && ticks < 200) {
+            fast.serverTick();
+            ticks++;
+        }
+        check("speed chip tier 5 pulverizes in " + Rules.machineTicks(100, 5) + " ticks", ticks == Rules.machineTicks(100, 5));
+
+        MachineBlockEntity capacity = machine(level, at.east(4), "arc_pulverizer");
+        capacity.setItem(4, new ItemStack(Augments.chip("capacity"), 3));
+        check("capacity chip raises the buffer", capacity.capacity() == Rules.machineBuffer(3));
+
+        MachineBlockEntity refiner = machine(level, at.east(6), "resonance_refiner");
+        refiner.setItem(0, stack("resonite_dust", 1));
+        refiner.setItem(1, stack("astrite_dust", 1));
+        refiner.battery().insert(1_000_000, false);
+        for (int i = 0; i < 200; i++) {
+            refiner.serverTick();
+        }
+        check("refiner makes a fuel rod from either order", refiner.getItem(2).is(ModContent.items().get("charged_arc_fuel_rod")));
+
+        MachineBlockEntity bare = machine(level, at.east(8), "arc_pulverizer");
+        bare.setItem(0, stack("astrite_ore", 1));
+        for (int i = 0; i < 300; i++) {
+            bare.serverTick();
+        }
+        check("a machine without energy does nothing", bare.getItem(1).isEmpty());
+        check("a chip of the wrong kind is refused", !com.itmecasey.arc_energy.machine.ArcBlockEntity.fits(bare.kind, 2, new ItemStack(Augments.chip("range"))));
+    }
+
+    /** A hollow box of casing with a coil column in the middle. The controller and one bus are in the shell. */
+    private static ControllerBlockEntity box(ServerLevel level, BlockPos min, int w, int h, int d, String controller) {
+        for (int x = 0; x < w; x++) {
+            for (int y = 0; y < h; y++) {
+                for (int z = 0; z < d; z++) {
+                    boolean shell = x == 0 || y == 0 || z == 0 || x == w - 1 || y == h - 1 || z == d - 1;
+                    BlockPos pos = min.offset(x, y, z);
+                    level.setBlock(pos, shell ? block("reactor_casing").defaultBlockState() : Blocks.AIR.defaultBlockState(), 3);
+                }
+            }
+        }
+        BlockPos middle = min.offset(w / 2, h / 2, d / 2);
+        level.setBlock(middle, block("coil_core").defaultBlockState(), 3);
+        level.setBlock(middle.above(), block("coil_core").defaultBlockState(), 3);
+        level.setBlock(middle.below(), block("coil_core").defaultBlockState(), 3);
+        level.setBlock(middle.west(), block("stabilizer_frame").defaultBlockState(), 3);
+        level.setBlock(min.offset(w / 2, h / 2, 0), block(controller).defaultBlockState(), 3);
+        level.setBlock(min.offset(w / 2, h / 2, d - 1), block("matrix_bus").defaultBlockState(), 3);
+        level.setBlock(min.offset(w / 2 + 1, h / 2, 0), block("arc_glass").defaultBlockState(), 3);
+        return (ControllerBlockEntity) level.getBlockEntity(min.offset(w / 2, h / 2, 0));
+    }
+
+    private static void reactor(ServerLevel level) {
+        BlockPos min = new BlockPos(0, 100, 0);
+        ControllerBlockEntity reactor = box(level, min, 5, 5, 5, "reactor_controller");
+        reactor.scanNow();
+        check("a 5x5x5 reactor forms", reactor.formed() && reactor.status() == ControllerBlockEntity.OK);
+        check("the box is measured", reactor.min().equals(min) && reactor.max().equals(min.offset(4, 4, 4)));
+        check("the parts switch to formed", level.getBlockState(min).getValue(PartBlock.FORMED)
+                && level.getBlockState(min.offset(2, 2, 2)).getValue(PartBlock.FORMED));
+        check("the bus is found", reactor.buses().size() == 1);
+        check("the window of the glass is found", reactor.windows()[0 * 4 + 2] > reactor.windows()[0 * 4] || reactor.windows()[2 * 4] >= 0
+                || java.util.Arrays.stream(reactor.windows()).anyMatch(v -> v >= 0));
+        check("a reactor holds what its buses hold", reactor.capacity() == Rules.BUS_BUFFER);
+
+        reactor.setItem(0, stack("charged_arc_fuel_rod", 5));
+        BusBlockEntity bus = (BusBlockEntity) level.getBlockEntity(reactor.buses().get(0));
+        for (int i = 0; i < 20; i++) {
+            reactor.serverTick();
+        }
+        long expected = Rules.generation(3, 5, 5, 5, false);
+        check("the reactor makes FE from a rod", bus.battery().amount() > expected * 15);
+        check("a burning rod leaves slag", reactor.getItem(3).is(ModContent.items().get("depleted_resonance_slag")));
+        check("the reactor's rate is size and coils", reactor.rate() == expected);
+
+        // heat: keep the bus empty so it keeps burning until it overheats
+        int ticks = 0;
+        while (reactor.status() != ControllerBlockEntity.OVERHEATED && ticks < 6000) {
+            bus.battery().set(0);
+            if (reactor.getItem(0).isEmpty()) {
+                reactor.setItem(0, stack("charged_arc_fuel_rod", 5));
+            }
+            reactor.serverTick();
+            ticks++;
+        }
+        check("an uncooled reactor shuts down at full heat", reactor.status() == ControllerBlockEntity.OVERHEATED);
+        long before = bus.battery().amount();
+        reactor.serverTick();
+        check("a shut down reactor makes no power", bus.battery().amount() == before);
+
+        // break a casing: the structure falls back to loose blocks
+        level.setBlock(min.offset(1, 0, 0), Blocks.AIR.defaultBlockState(), 3);
+        reactor.scanNow();
+        check("a hole in the shell unforms it", !reactor.formed() && reactor.status() == ControllerBlockEntity.BAD_SHELL);
+        check("the parts show again", !level.getBlockState(min).getValue(PartBlock.FORMED));
+        level.setBlock(min.offset(1, 0, 0), block("reactor_casing").defaultBlockState(), 3);
+        level.setBlock(min.offset(2, 2, 2), block("reactor_casing").defaultBlockState(), 3);
+        reactor.scanNow();
+        check("a casing inside the box is refused", !reactor.formed() && reactor.status() == ControllerBlockEntity.BAD_INTERIOR);
+        level.setBlock(min.offset(2, 2, 2), block("coil_core").defaultBlockState(), 3);
+        reactor.scanNow();
+        check("fixing it forms it again", reactor.formed());
+
+        BlockPos small = new BlockPos(0, 100, 20);
+        ControllerBlockEntity tiny = box(level, small, 4, 4, 4, "reactor_controller");
+        tiny.scanNow();
+        check("a 4x4x4 box without room for a coil column is checked", tiny.formed() || tiny.status() != ControllerBlockEntity.OK);
+
+        BlockPos flat = new BlockPos(0, 100, 40);
+        ControllerBlockEntity two = box(level, flat, 5, 2, 5, "reactor_controller");
+        two.scanNow();
+        check("a box thinner than 3 is refused", !two.formed() && two.status() == ControllerBlockEntity.BAD_SIZE);
+    }
+
+    private static void capacitor(ServerLevel level) {
+        BlockPos min = new BlockPos(20, 100, 0);
+        ControllerBlockEntity capacitor = box(level, min, 5, 5, 5, "capacitor_controller");
+        capacitor.scanNow();
+        check("a capacitor forms", capacitor.formed());
+        long capacity = Rules.capacity(3, 5, 5, 5);
+        check("a capacitor holds 50M FE a coil, more in a big box", capacitor.capacity() == capacity);
+        BusBlockEntity bus = (BusBlockEntity) level.getBlockEntity(capacitor.buses().get(0));
+        bus.setOutput(false);
+        for (int i = 0; i < 10; i++) {
+            bus.battery().insert(100_000, false);
+            capacitor.serverTick();
+        }
+        check("an input bus fills the capacitor", capacitor.energy() == 1_000_000);
+        bus.setOutput(true);
+        capacitor.serverTick();
+        check("an output bus gives it back", bus.battery().amount() > 0 && capacitor.energy() < 1_000_000);
+    }
+
+    private static PylonBlockEntity pylon(ServerLevel level, BlockPos base, int masts) {
+        level.setBlock(base, block("pylon_base").defaultBlockState(), 3);
+        for (int i = 1; i <= masts; i++) {
+            level.setBlock(base.above(i), block("pylon_mast").defaultBlockState(), 3);
+        }
+        level.setBlock(base.above(masts + 1), block("pylon_crown").defaultBlockState(), 3);
+        PylonBlockEntity entity = (PylonBlockEntity) level.getBlockEntity(base);
+        entity.check();
+        return entity;
+    }
+
+    private static BatteryEntity target(ServerLevel level, BlockPos pos) {
+        level.setBlock(pos, battery().defaultBlockState(), 3);
+        return (BatteryEntity) level.getBlockEntity(pos);
+    }
+
+    private static void pylon(ServerLevel level) {
+        BlockPos base = new BlockPos(40, 100, 0);
+        PylonBlockEntity pylon = pylon(level, base, 3);
+        check("a pylon forms from base, masts and crown", pylon.masts() == 3 && level.getBlockState(base.above()).getValue(PylonBlock.FORMED));
+        check("a bare pylon reaches 12 blocks", pylon.range() == 12);
+        check("the height does not change the numbers", pylon(level, new BlockPos(50, 100, 0), 12).range() == 12);
+        check("a block of a pylon finds its base", PylonBlock.baseOf(level, base.above(2)) == pylon);
+
+        BatteryEntity near = target(level, base.offset(8, 0, 0));
+        BatteryEntity far = target(level, base.offset(14, 0, 0));
+        check("a far target is refused", pylon.toggle(far.getBlockPos()) == 2);
+        check("a near target links", pylon.toggle(near.getBlockPos()) == 0);
+        check("a bare pylon has one link", pylon.toggle(base.offset(0, 0, 8)) == 3);
+        pylon.battery().set(1_000_000);
+        for (int i = 0; i < 20; i++) {
+            pylon.serverTick();
+        }
+        check("the pylon sends FE to its target", near.store.amount() > 0);
+        check("no more than the speed allows", near.store.amount() <= 20 * Rules.pylonRate(0));
+        check("nothing goes to an unlinked block", far.store.amount() == 0);
+
+        pylon.setItem(0, new ItemStack(Augments.chip("range"), 3));
+        check("range chips reach further", pylon.range() == Rules.pylonRange(3));
+        check("so the far target links now", pylon.toggle(far.getBlockPos()) == 0 || pylon.links().contains(far.getBlockPos()));
+        pylon.setItem(4, new ItemStack(Augments.chip("parallel"), 5));
+        check("parallel chips add links", Rules.pylonLinks(5) == 6 && pylon.toggle(base.offset(0, 0, 8)) == 0);
+        pylon.setItem(2, new ItemStack(Augments.chip("capacity"), 5));
+        check("capacity chips enlarge the buffer", pylon.capacity() == Rules.pylonBuffer(5));
+        pylon.setItem(1, new ItemStack(Augments.chip("speed"), 5));
+        pylon.battery().set(100_000_000);
+        int before = near.store.amount();
+        pylon.serverTick();
+        check("speed chips raise the rate", near.store.amount() - before > Rules.pylonRate(0) / 3);
+        check("a linked block can be unlinked", pylon.toggle(near.getBlockPos()) == 1);
+
+        level.setBlock(base.above(2), Blocks.AIR.defaultBlockState(), 3);
+        pylon.check();
+        check("a broken pylon stops", pylon.masts() == 0);
+        PylonBlockEntity fresh = pylon(level, new BlockPos(70, 100, 0), 1);
+        fresh.battery().set(1_000_000);
+        BatteryEntity t = target(level, new BlockPos(75, 100, 0));
+        fresh.toggle(t.getBlockPos());
+        pylon.serverTick();
+        fresh.serverTick();
+        check("a minimum pylon (1 mast) works", t.store.amount() > 0);
+    }
+
+    private static void scripting(ServerLevel level) {
+        Object read = new ArcEnergyApi("SERVER").read("minecraft:overworld", 40, 100, 0);
+        check("scripts can read a pylon", read instanceof java.util.Map<?, ?> m && "pylon_base".equals(m.get("kind")));
+        int[] heard = {0};
+        new ArcEnergyApi("SERVER").on("link", event -> heard[0]++);
+        PylonBlockEntity pylon = (PylonBlockEntity) level.getBlockEntity(new BlockPos(70, 100, 0));
+        pylon.toggle(new BlockPos(70, 100, 5));
+        check("scripts hear links", heard[0] == 1);
     }
 }

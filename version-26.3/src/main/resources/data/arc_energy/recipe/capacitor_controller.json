@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CDC",
+    "DOD",
+    "CBC"
+  ],
+  "key": {
+    "C": "arc_energy:reactor_casing",
+    "D": "minecraft:gold_ingot",
+    "O": "arc_energy:coil_core",
+    "B": "arc_energy:matrix_bus"
+  },
+  "result": {
+    "id": "arc_energy:capacitor_controller",
+    "count": 1
+  }
+}

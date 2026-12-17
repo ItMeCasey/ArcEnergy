@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ICI",
+    "DOD",
+    "III"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "C": "minecraft:amethyst_shard",
+    "D": "minecraft:diamond",
+    "O": "arc_energy:coil_core"
+  },
+  "result": {
+    "id": "arc_energy:pylon_crown",
+    "count": 1
+  }
+}

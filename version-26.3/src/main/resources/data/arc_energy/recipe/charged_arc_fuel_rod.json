@@ -1,0 +1,13 @@
+{
+  "type": "arc_energy:refining",
+  "ingredients": [
+    "arc_energy:astrite_dust",
+    "arc_energy:resonite_dust"
+  ],
+  "result": {
+    "id": "arc_energy:charged_arc_fuel_rod",
+    "count": 1
+  },
+  "energy": 100000,
+  "time": 200
+}

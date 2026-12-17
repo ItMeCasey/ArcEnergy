@@ -1,0 +1,11 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#minecraft:is_overworld",
+  "features": [
+    "arc_energy:astrite_ore",
+    "arc_energy:resonite_ore",
+    "arc_energy:voltite_ore",
+    "arc_energy:heliox_ore"
+  ],
+  "step": "underground_ores"
+}

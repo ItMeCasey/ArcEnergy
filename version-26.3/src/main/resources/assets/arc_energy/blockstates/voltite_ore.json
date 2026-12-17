@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "arc_energy:block/voltite_ore"
+    }
+  }
+}

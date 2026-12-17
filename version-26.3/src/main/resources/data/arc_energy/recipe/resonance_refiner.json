@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IGI",
+    "RFA",
+    "III"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "G": "minecraft:glass",
+    "R": "minecraft:redstone",
+    "F": "minecraft:blast_furnace",
+    "A": "arc_energy:astrite_dust"
+  },
+  "result": {
+    "id": "arc_energy:resonance_refiner",
+    "count": 1
+  }
+}

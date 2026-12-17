@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "formed=false": {
+      "model": "arc_energy:block/stabilizer_frame"
+    },
+    "formed=true": {
+      "model": "arc_energy:block/stabilizer_frame"
+    }
+  }
+}
