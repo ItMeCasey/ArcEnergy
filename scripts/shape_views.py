@@ -66,14 +66,15 @@ def iso():
             return [(0, v, u), (0, v, u + 1), (0, v + 1, u + 1), (0, v + 1, u)]
         return [(W_, v, u), (W_, v, u + 1), (W_, v + 1, u + 1), (W_, v + 1, u)]
 
-    for face in "nwse":
+    # only the faces turned toward the camera are drawn (south, east and the top): the others are culled, so nothing shows through
+    for face in "se":
         for u in range(5):
             for v in range(H_):
                 c = kind(face, u, v)
-                od.polygon([P(*p) for p in side(face, u, v)], fill=c + (230,), outline=(160, 164, 176, 255))
+                od.polygon([P(*p) for p in side(face, u, v)], fill=c + (255,), outline=(160, 164, 176, 255))
     for x in range(5):
         for z in range(5):
-            od.polygon([P(x, H_, z), P(x + 1, H_, z), P(x + 1, H_, z + 1), P(x, H_, z + 1)], fill=roof_kind(x, z) + (240,), outline=(160, 164, 176, 255))
+            od.polygon([P(x, H_, z), P(x + 1, H_, z), P(x + 1, H_, z + 1), P(x, H_, z + 1)], fill=roof_kind(x, z) + (255,), outline=(160, 164, 176, 255))
     out = Image.alpha_composite(base, over)
     cd = ImageDraw.Draw(out)
     TOP = COIL + (255,); LEFT = (160, 92, 50, 255); RIGHT = (120, 66, 36, 255); EDGE = (250, 190, 130, 255)
