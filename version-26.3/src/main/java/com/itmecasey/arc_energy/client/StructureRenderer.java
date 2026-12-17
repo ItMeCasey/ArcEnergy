@@ -35,6 +35,7 @@ public final class StructureRenderer implements BlockEntityRenderer<ControllerBl
             ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress) {
         BlockEntityRenderState.extractBase(controller, state, breakProgress);
         state.shape = null;
+        StructureArcs.track(controller, controller.kind == com.itmecasey.arc_energy.Kind.CAPACITOR);
         if (!controller.formed() || controller.getLevel() == null) {
             return;
         }

@@ -45,9 +45,6 @@ final class StructureDraw {
             roof(q, s);
             floorAndCeiling(q, s);
             inside(q, s, time);
-            if (s.running()) {
-                bolts(q, s, time);
-            }
             pipes(q, s);
         }
     }
@@ -324,39 +321,6 @@ final class StructureDraw {
             q.side(4, 1, 1, 1, s.w() - 1, 1, s.d() - 1, Quads.DARK);
             q.side(5, 1, s.h() - 1, 1, s.w() - 1, s.h() - 1, s.d() - 1, Quads.DARK);
         }
-    }
-
-    /** Lightning between the core and the walls: short bolts that step along the axes and change every few ticks. */
-    private static void bolts(Quads q, Shape s, float time) {
-        int save = q.light;
-        int color = q.color;
-        q.light = Quads.FULL_BRIGHT;
-        q.color = 0xFFFFFFFF;
-        int tile = s.capacitor() ? Quads.VIOLET : Quads.CYAN;
-        double cx = s.w() / 2.0;
-        double cz = s.d() / 2.0;
-        long beat = (long) (time / 3);
-        for (int i = 0; i < 6; i++) {
-            java.util.Random r = new java.util.Random(beat * 7919L + i * 104729L);
-            double x = cx + (r.nextDouble() - 0.5) * 0.5;
-            double y = 1.4 + r.nextDouble() * Math.max(0.5, s.h() - 3.2);
-            double z = cz + (r.nextDouble() - 0.5) * 0.5;
-            double tx = r.nextBoolean() ? 1.6 : s.w() - 1.6;
-            double tz = r.nextBoolean() ? 1.6 : s.d() - 1.6;
-            for (int step = 0; step < 7; step++) {
-                double nx = x + (tx - x) * 0.3 + (r.nextDouble() - 0.5) * 0.8;
-                double nz = z + (tz - z) * 0.3 + (r.nextDouble() - 0.5) * 0.8;
-                double ny = y + (r.nextDouble() - 0.5) * 1.0;
-                q.box(Math.min(x, nx) - 0.03, y - 0.03, z - 0.03, Math.max(x, nx) + 0.03, y + 0.03, z + 0.03, tile);
-                q.box(nx - 0.03, Math.min(y, ny) - 0.03, z - 0.03, nx + 0.03, Math.max(y, ny) + 0.03, z + 0.03, tile);
-                q.box(nx - 0.03, ny - 0.03, Math.min(z, nz) - 0.03, nx + 0.03, ny + 0.03, Math.max(z, nz) + 0.03, tile);
-                x = nx;
-                y = ny;
-                z = nz;
-            }
-        }
-        q.light = save;
-        q.color = color;
     }
 
     /** Copper pipe along the foot of each wall that has a bus or the console, and up from the plinth to each bus. */

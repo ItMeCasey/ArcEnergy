@@ -15,6 +15,7 @@ public final class EnergyClient {
         BarelyCoreClient.blockEntityRenderer(ModContent::capacitorType, context -> new StructureRenderer());
         BarelyCoreClient.blockEntityRenderer(ModContent::pylonType, context -> new PylonRenderer());
         BarelyCoreClient.tick(PylonArcs::tick);
+        BarelyCoreClient.tick(StructureArcs::tick);
         GuideBookItem.opener = () -> net.minecraft.client.Minecraft.getInstance().gui.setScreen(new GuideScreen());
     }
 }
