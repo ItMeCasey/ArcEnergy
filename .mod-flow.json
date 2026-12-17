@@ -1,8 +1,9 @@
 {
-  "stage": "created",
+  "stage": "tested",
   "id": "arc_energy",
   "name": "Arc Energy",
   "repo": "ItMeCasey/ArcEnergy",
   "private": false,
-  "approved": "Yes, build it"
+  "approved": "Yes, build it",
+  "tested_commit": "79cce4638dc9d3c3495d36fe61d4ec00ca522f51"
 }
