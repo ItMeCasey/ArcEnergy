@@ -14,5 +14,13 @@
  "window_frame_amber": {
   "pick": 1,
   "note": ""
+ },
+ "coil": {
+  "pick": 2,
+  "note": ""
+ },
+ "pillar": {
+  "pick": 1,
+  "note": ""
  }
 }
