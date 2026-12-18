@@ -1,0 +1,52 @@
+<!doctype html><meta charset="utf-8"><title>Arc Energy textures</title>
+<style>
+body{background:#16171c;color:#e6e6ec;font:15px system-ui;margin:0;padding:20px 28px}
+h1{font-size:20px;margin:0 0 4px} .sub{color:#8d909c;margin-bottom:18px}
+.part{background:#1e2027;border:1px solid #2c2f39;border-radius:8px;margin-bottom:16px}
+.head{display:flex;align-items:center;gap:12px;padding:10px 14px;cursor:pointer;user-select:none}
+.head b{font-size:16px;flex:1} .tag{font-size:12px;padding:2px 9px;border-radius:10px;background:#2c2f39;color:#aab}
+.tag.ok{background:#1d4a3a;color:#7fe0b0} .tag.redo{background:#5a3a1d;color:#ffc98a}
+.body{padding:6px 14px 14px;display:none} .part.open .body{display:block}
+.row{display:flex;gap:14px;flex-wrap:wrap}
+.card{background:#14151a;border:2px solid #2c2f39;border-radius:6px;padding:8px;width:300px;cursor:pointer}
+.card.sel{border-color:#3fd18f} .card canvas{display:block;image-rendering:pixelated;background:#464650;border-radius:3px}
+.card .n{color:#8d909c;margin-top:4px;font-size:13px}
+.redo{margin-top:12px;display:flex;gap:8px} .redo input{flex:1;background:#14151a;color:#e6e6ec;border:1px solid #2c2f39;border-radius:5px;padding:7px}
+button{background:#2c3a55;color:#e6e6ec;border:0;border-radius:5px;padding:7px 14px;cursor:pointer} button:hover{background:#3a4c70}
+.saved{color:#7fe0b0;font-size:12px;margin-left:8px;opacity:0;transition:opacity .3s}
+</style>
+<h1>Arc Energy textures <span class="saved" id="saved">saved</span></h1>
+<div class="sub">Click a candidate to pick it. Each card shows the tile at 32 x 32 (as it will be in the game), then a 3 x 3 wall next to the plate. Use Redo with a note to ask for new ones. Open or closed state and picks are remembered.</div>
+<div id="app"></div>
+<script>
+let D={parts:{},choices:{}}, S=JSON.parse(localStorage.getItem('open')||'{}');
+const $=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
+const plate=new Image();plate.src='/plate.png';
+async function save(){await fetch('/api/save',{method:'POST',body:JSON.stringify(D.choices)});const s=document.getElementById('saved');s.style.opacity=1;setTimeout(()=>s.style.opacity=0,900)}
+function tileCanvas(img,wallN){
+  const c=document.createElement('canvas'),S=wallN?2:6,N=wallN||1;c.width=c.height=32*S*(wallN?N+1:1);
+  const x=c.getContext('2d');x.imageSmoothingEnabled=false;
+  const t=document.createElement('canvas');t.width=t.height=32;const tx=t.getContext('2d');tx.imageSmoothingEnabled=true;tx.drawImage(img,0,0,32,32);
+  if(!wallN){x.drawImage(t,0,0,c.width,c.height);return c}
+  c.width=32*S*3; c.height=32*S*3; x.imageSmoothingEnabled=false;
+  for(let i=0;i<3;i++)for(let j=0;j<3;j++){const mid=(i==1&&j==1);x.drawImage(mid?t:plate,i*32*S,j*32*S,32*S,32*S)}
+  return c}
+function render(){
+  const app=document.getElementById('app');app.innerHTML='';
+  for(const [name,files] of Object.entries(D.parts)){
+    const ch=D.choices[name]||{};const p=$('div','part'+(S[name]?' open':''));
+    const st=ch.redo?'<span class="tag redo">redo asked</span>':ch.pick?'<span class="tag ok">picked '+ch.pick+'</span>':'<span class="tag">not chosen</span>';
+    const h=$('div','head','<b>'+name.replace(/_/g,' ')+'</b>'+st+'<span>'+(S[name]?'▾':'▸')+'</span>');
+    h.onclick=()=>{S[name]=!S[name];localStorage.setItem('open',JSON.stringify(S));render()};p.append(h);
+    const b=$('div','body'),row=$('div','row');
+    files.forEach((f,i)=>{
+      const card=$('div','card'+(ch.pick==i+1&&!ch.redo?' sel':''));const img=new Image();
+      img.onload=()=>{card.prepend(tileCanvas(img,0),tileCanvas(img,3))};img.src='/img/'+f;
+      card.append($('div','n','candidate '+(i+1)));
+      card.onclick=()=>{D.choices[name]={pick:i+1,note:ch.note||''};save();render()};row.append(card)});
+    b.append(row);
+    const r=$('div','redo');const inp=$('input');inp.placeholder='What is wrong? (then press Redo)';inp.value=ch.note||'';
+    const btn=$('button',null,'Redo this part');btn.onclick=()=>{D.choices[name]={redo:true,note:inp.value};save();render()};
+    r.append(inp,btn);b.append(r);p.append(b);app.append(p)}}
+fetch('/api/parts').then(r=>r.json()).then(d=>{D=d;plate.onload=render;if(plate.complete)render()});
+</script>

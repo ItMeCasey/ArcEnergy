@@ -1,0 +1,18 @@
+{
+ "vent": {
+  "pick": 2,
+  "note": ""
+ },
+ "coil_core": {
+  "pick": 4,
+  "note": ""
+ },
+ "controller": {
+  "pick": 1,
+  "note": ""
+ },
+ "window_frame_amber": {
+  "pick": 1,
+  "note": ""
+ }
+}
