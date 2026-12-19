@@ -5,8 +5,8 @@
     "project_id": 1886940,
     "requires": [
       "barely-core",
-      "arceffects",
-      "arcdriller"
+      "arc-driller",
+      "arc-effects"
     ],
     "requires_by_loader": {
       "fabric": [
