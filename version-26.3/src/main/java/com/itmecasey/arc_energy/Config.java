@@ -26,7 +26,7 @@ public final class Config {
     }
 
     public static void registerClient(Runnable onChange) {
-        BarelyCoreConfigs.Builder b = BarelyCoreConfigs.builder(ModInfo.ID, BarelyCoreConfigs.Side.CLIENT, "arc_energy-client");
+        BarelyCoreConfigs.Builder b = BarelyCoreConfigs.builder(ModInfo.ID, BarelyCoreConfigs.Side.CLIENT, "arc_energy-client.toml");
         b.push("effects");
         reducedEffects = b.comment("Use lightweight glow and particles instead of full Arc Effects beams on multiblocks and pylons")
                 .translation("config.arc_energy.reduced_effects")
