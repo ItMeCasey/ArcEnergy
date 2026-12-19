@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "arc_energy",
+  "version": "${version}",
+  "name": "${mod_name}",
+  "description": "${mod_description}",
+  "authors": ["${mod_authors}"],
+  "license": "${mod_license}",
+  "contact": {
+    "homepage": "https://itmecasey.com/wiki/arc_energy/",
+    "sources": "https://github.com/ItMeCasey/ArcEnergy"
+  },
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.itmecasey.arc_energy.fabric.FabricEntry"],
+    "client": ["com.itmecasey.arc_energy.fabric.FabricClientEntry"],
+    "jei_mod_plugin": ["com.itmecasey.arc_energy.compat.jei.ArcJeiPlugin"]
+  },
+  "depends": {
+    "fabricloader": ">=0.15.11",
+    "minecraft": "~${minecraft}",
+    "java": ">=17",
+    "fabric-api": "*",
+    "barelycore": ">=${barelycore_version}",
+    "arceffects": ">=${arceffects_version}",
+    "arcdriller": ">=${arcdriller_version}"
+  },
+  "suggests": {
+    "modjs": "*"
+  }
+}

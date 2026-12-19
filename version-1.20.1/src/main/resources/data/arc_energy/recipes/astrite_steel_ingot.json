@@ -1,0 +1,14 @@
+{
+  "type": "arc_energy:infusing",
+  "base": {
+    "item": "minecraft:iron_ingot"
+  },
+  "infuse": "astrite",
+  "amount": 200,
+  "result": {
+    "item": "arc_energy:astrite_steel_ingot",
+    "count": 1
+  },
+  "energy": 50000,
+  "time": 100
+}

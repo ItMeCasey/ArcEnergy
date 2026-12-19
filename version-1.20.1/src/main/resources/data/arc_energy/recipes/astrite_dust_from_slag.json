@@ -1,0 +1,14 @@
+{
+  "type": "arc_energy:pulverizing",
+  "ingredients": [
+    {
+      "item": "arc_energy:depleted_resonance_slag"
+    }
+  ],
+  "result": {
+    "item": "arc_energy:astrite_dust",
+    "count": 1
+  },
+  "energy": 10000,
+  "time": 60
+}

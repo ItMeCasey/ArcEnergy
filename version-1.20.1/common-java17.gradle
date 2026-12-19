@@ -1,0 +1,15 @@
+// The shared plain-Java code in ../common uses Math.clamp (Java 21); 1.20.1 runs on Java 17.
+def patched = layout.buildDirectory.dir('common-java17')
+def patchCommon = tasks.register('patchCommon', Sync) {
+    from('../common/src/main/java') {
+        filter { String line ->
+            line.replaceAll(/Math\.clamp\(/, 'com.itmecasey.arc_energy.Java17.clamp(')
+        }
+    }
+    into patched
+}
+sourceSets.main.java.setSrcDirs(sourceSets.main.java.srcDirs.findAll { !it.path.replace('\\', '/').endsWith('/common/src/main/java') })
+sourceSets.main.java.srcDir patched
+tasks.named('compileJava') { dependsOn patchCommon }
+tasks.matching { it.name == 'sourcesJar' || it.name == 'processResources' }.configureEach { dependsOn patchCommon }
+

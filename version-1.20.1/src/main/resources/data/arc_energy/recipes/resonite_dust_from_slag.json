@@ -1,0 +1,17 @@
+{
+  "type": "arc_energy:refining",
+  "ingredients": [
+    {
+      "item": "arc_energy:depleted_resonance_slag"
+    },
+    {
+      "item": "arc_energy:astrite_dust"
+    }
+  ],
+  "result": {
+    "item": "arc_energy:resonite_dust",
+    "count": 1
+  },
+  "energy": 60000,
+  "time": 120
+}

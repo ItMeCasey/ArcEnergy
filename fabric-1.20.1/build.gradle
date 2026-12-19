@@ -1,0 +1,105 @@
+plugins {
+    id 'java-library'
+    id 'idea'
+    id 'fabric-loom' version '1.9.2'
+}
+
+base {
+    archivesName = "${mod_id}-fabric-mc${minecraft_version}"
+}
+version = mod_version
+group = mod_group
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+sourceSets {
+    main {
+        java.srcDir '../common/src/main/java'
+        java.srcDir '../version-1.20.1/src/main/java'
+        java.srcDir '../version-1.20.1/src/jei/java'
+        resources.srcDir '../version-1.20.1/src/main/resources'
+        resources.srcDir '../common/src/main/resources'
+    }
+    test {
+        java.srcDir '../common/src/test/java'
+    }
+}
+
+apply from: '../version-1.20.1/common-java17.gradle'
+
+loom {
+    runs {
+        client {
+            runDir 'run'
+        }
+        server {
+            runDir 'run'
+            programArg '--nogui'
+        }
+    }
+}
+
+def imcUser = System.getenv('IMC_MAVEN_USER') ?: project.findProperty('imcMavenUser')
+def imcPass = System.getenv('IMC_MAVEN_PASSWORD') ?: project.findProperty('imcMavenPassword')
+repositories {
+    maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' }
+    if (imcUser && imcPass) {
+        maven {
+            name = 'ItMeCasey Maven'
+            url = 'https://itmecasey.com/maven'
+            credentials { username = imcUser; password = imcPass }
+            content { includeGroup 'com.itmecasey' }
+        }
+        maven {
+            name = 'ItMeCasey Maven (mirrors)'
+            url = 'https://itmecasey.com/maven'
+            credentials { username = imcUser; password = imcPass }
+            content { includeGroup 'curse.maven'; includeGroup 'me.shedaniel.cloth' }
+        }
+    }
+    maven { name = 'BlameJared (JEI API)'; url = 'https://maven.blamejared.com'; content { includeGroup 'mezz.jei' } }
+    mavenCentral()
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
+    modImplementation "teamreborn:energy:3.0.0"
+    include "teamreborn:energy:3.0.0"
+    modImplementation "com.itmecasey:barelycore:${minecraft_version}-fabric-${barelycore_version}"
+    modImplementation "com.itmecasey:arceffects:${minecraft_version}-fabric-${arceffects_version}"
+    modImplementation "com.itmecasey:arcdriller:${minecraft_version}-fabric-${arcdriller_version}"
+    compileOnly 'mezz.jei:jei-1.20.1-common-api:15.75.0.244'
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs << '-Xmaxerrs' << '2000'
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+}
+
+tasks.named('processResources') { duplicatesStrategy = DuplicatesStrategy.EXCLUDE }
+
+processResources {
+    var values = [
+        version: mod_version, minecraft: minecraft_version, mod_name: mod_name, mod_license: mod_license,
+        mod_authors: mod_authors, mod_description: mod_description,
+        barelycore_version: barelycore_version, arceffects_version: arceffects_version, arcdriller_version: arcdriller_version,
+    ]
+    inputs.properties values
+    filesMatching('fabric.mod.json') {
+        expand values
+    }
+}
+
+tasks.withType(JavaExec).configureEach {
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(17) }
+}
