@@ -22,14 +22,12 @@ import me.shedaniel.rei.api.common.display.basic.BasicDisplay;
 import me.shedaniel.rei.api.common.entry.EntryIngredient;
 import me.shedaniel.rei.api.common.util.EntryIngredients;
 import me.shedaniel.rei.api.common.util.EntryStacks;
-import me.shedaniel.rei.forge.REIPluginClient;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 /** REI plugin registering Pulverizing, Refining, Infusing, and Arc Reactor displays. */
-@REIPluginClient
 public class ArcReiPlugin implements REIClientPlugin {
     private static final CategoryIdentifier<MachineDisplay> PULV_ID = CategoryIdentifier.of(ViewerRecipes.PULVERIZING);
     private static final CategoryIdentifier<MachineDisplay> REF_ID = CategoryIdentifier.of(ViewerRecipes.REFINING);
