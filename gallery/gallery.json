@@ -6,25 +6,25 @@
       "file": "reactor.png",
       "title": "Arc Reactor",
       "description": "Variable-size multiblock reactor from 3x3x3 up to 64x64x64. Burn Charged Arc Fuel Rods with Voltite and Heliox catalysts for massive FE output.",
-      "uploaded": null
+      "uploaded": "2026-12-19"
     },
     {
       "file": "capacitor.png",
       "title": "Capacitor Bank",
       "description": "High-capacity multiblock energy storage built from the same casing, glass, coil, and frame parts with a live charge readout inside.",
-      "uploaded": null
+      "uploaded": "2026-12-19"
     },
     {
       "file": "pylons.png",
       "title": "Arc Pylons",
       "description": "Link formed pylon towers with the Pylon Linker to beam FE between crowns. Upgrade bases with Arc Driller chips for range, speed, capacity, efficiency, and parallel links.",
-      "uploaded": null
+      "uploaded": "2026-12-19"
     },
     {
       "file": "substation.png",
       "title": "Arc Substation",
       "description": "Compact distribution multiblock that receives wireless beams from linked pylons and hands FE off to cables and machines through its Matrix Buses.",
-      "uploaded": null
+      "uploaded": "2026-12-19"
     },
     {
       "file": "items.png",
