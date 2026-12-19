@@ -4,6 +4,7 @@ import com.itmecasey.arc_energy.Kind;
 import com.itmecasey.arc_energy.ModContent;
 import com.itmecasey.arc_energy.Rules;
 import com.itmecasey.arc_energy.machine.ArcBlockEntity;
+import com.itmecasey.arc_energy.multiblock.ControllerBlockEntity;
 import com.itmecasey.arc_energy.script.ScriptEvents;
 import com.itmecasey.barelycore.api.compat.BarelyCoreEnergyStorage;
 import com.itmecasey.barelycore.api.compat.BarelyCoreTransfers;
@@ -20,6 +21,8 @@ import net.minecraft.world.level.storage.ValueOutput;
 /** The base of a pylon: its chips, its buffer, its links and the sending. */
 public class PylonBlockEntity extends ArcBlockEntity {
     public static final int MAX_MASTS = 14;
+    /** High bit set on the partner pylon so its crown glows while power flows across an incoming link. */
+    private static final int REMOTE_ACTIVE = 1 << 30;
 
     private BarelyCoreBattery battery = make(0, 0);
     private final List<BlockPos> links = new ArrayList<>();
@@ -37,7 +40,8 @@ public class PylonBlockEntity extends ArcBlockEntity {
     }
 
     private BarelyCoreBattery make(int capacityTier, int speedTier) {
-        return new BarelyCoreBattery(Rules.pylonBuffer(capacityTier), Rules.pylonRate(speedTier), 0, this::setChanged);
+        int rate = Rules.pylonRate(speedTier);
+        return new BarelyCoreBattery(Rules.pylonBuffer(capacityTier), rate, rate, this::setChanged);
     }
 
     public BarelyCoreBattery battery() {
@@ -72,6 +76,10 @@ public class PylonBlockEntity extends ArcBlockEntity {
         return worldPosition.above(masts + 1);
     }
 
+    public void markLinkedActive() {
+        seen |= REMOTE_ACTIVE;
+    }
+
     public int range() {
         return Rules.pylonRange(tier("range"));
     }
@@ -85,7 +93,23 @@ public class PylonBlockEntity extends ArcBlockEntity {
             sync();
             return 1;
         }
-        if (Math.sqrt(target.distSqr(masts > 0 ? crown() : worldPosition)) > range()) {
+        PylonBlockEntity otherPylon = level != null && level.getBlockEntity(target) instanceof PylonBlockEntity p ? p : null;
+        if (otherPylon != null && otherPylon.links.remove(worldPosition)) {
+            otherPylon.sync();
+            return 1;
+        }
+        int allowedRange = otherPylon != null ? Math.max(range(), otherPylon.range()) : range();
+        BlockPos fromPos = masts > 0 ? crown() : worldPosition;
+        BlockPos toPos;
+        if (otherPylon != null && otherPylon.masts() > 0) {
+            toPos = otherPylon.crown();
+        } else if (level != null && level.getBlockEntity(target) instanceof ControllerBlockEntity sub
+                && sub.kind == Kind.SUBSTATION && sub.formed()) {
+            toPos = sub.receiverBlock();
+        } else {
+            toPos = target;
+        }
+        if (Math.sqrt(toPos.distSqr(fromPos)) > allowedRange) {
             return 2;
         }
         if (links.size() >= Rules.pylonLinks(tier("parallel"))) {
@@ -142,25 +166,123 @@ public class PylonBlockEntity extends ArcBlockEntity {
         int budget = Math.min(store.amount(), Rules.pylonRate(tier("speed")));
         int range = range();
         int usable = Math.min(links.size(), Rules.pylonLinks(tier("parallel")));
-        for (int i = 0; i < usable && budget > 0; i++) {
+        for (int i = 0; i < usable; i++) {
             BlockPos target = links.get(i);
-            double distance = Math.sqrt(target.distSqr(crown()));
-            if (distance > range || !level.isLoaded(target)) {
+            if (!level.isLoaded(target)) {
                 continue;
             }
-            BarelyCoreEnergyStorage sink = sink(target);
+            if (level.getBlockEntity(target) instanceof PylonBlockEntity other) {
+                if (other.masts() == 0) {
+                    continue;
+                }
+                double distance = Math.sqrt(other.crown().distSqr(crown()));
+                int effRange = Math.max(range, other.range());
+                if (distance > effRange) {
+                    continue;
+                }
+                BarelyCoreBattery otherStore = other.battery();
+                long aAmt = store.amount();
+                long aCap = store.capacity();
+                long bAmt = otherStore.amount();
+                long bCap = otherStore.capacity();
+                if (aCap <= 0 || bCap <= 0) {
+                    continue;
+                }
+                double eq = (double) (aAmt + bAmt) / (aCap + bCap);
+                long targetA = Math.round(eq * aCap);
+                long diff = aAmt - targetA;
+                if (diff > 0 && budget > 0) {
+                    int share = budget / (usable - i);
+                    int maxSend = (int) Math.min(diff, share);
+                    double arrives = Rules.pylonArrives(distance, effRange, tier("efficiency"));
+                    int accepted = otherStore.insert((int) (maxSend * arrives), false);
+                    if (accepted > 0) {
+                        int paid = (int) Math.min(maxSend, Math.ceil(accepted / arrives));
+                        store.set(store.amount() - paid);
+                        budget -= paid;
+                        sent += accepted;
+                        seen |= 1 << i;
+                        other.markLinkedActive();
+                    }
+                } else if (diff < 0) {
+                    int otherRate = Rules.pylonRate(other.tier("speed"));
+                    int room = store.capacity() - store.amount();
+                    int maxSend = (int) Math.min(-diff, Math.min(otherRate, otherStore.amount()));
+                    if (maxSend > 0 && room > 0) {
+                        double arrives = Rules.pylonArrives(distance, effRange, other.tier("efficiency"));
+                        int accepted = store.insert((int) (maxSend * arrives), false);
+                        if (accepted > 0) {
+                            int paid = (int) Math.min(maxSend, Math.ceil(accepted / arrives));
+                            otherStore.set(otherStore.amount() - paid);
+                            other.sent += accepted;
+                            other.setChanged();
+                            sent += accepted;
+                            seen |= 1 << i;
+                            other.markLinkedActive();
+                        }
+                    }
+                }
+                continue;
+            }
+            BlockPos endpoint = target;
+            BarelyCoreEnergyStorage sink;
+            if (level.getBlockEntity(target) instanceof ControllerBlockEntity sub && sub.kind == Kind.SUBSTATION) {
+                if (!sub.formed()) {
+                    continue;
+                }
+                endpoint = sub.receiverBlock();
+                sink = sub.substationInput();
+            } else {
+                sink = sink(target);
+            }
+            double distance = Math.sqrt(endpoint.distSqr(crown()));
+            if (distance > range) {
+                continue;
+            }
             if (sink == null) {
                 continue;
             }
             double arrives = Rules.pylonArrives(distance, range, tier("efficiency"));
-            int share = budget / (usable - i);
-            int accepted = sink.insert((int) (share * arrives), false);
-            if (accepted > 0) {
-                int paid = (int) Math.min(budget, Math.ceil(accepted / arrives));
-                store.set(store.amount() - paid);
-                budget -= paid;
-                sent += accepted;
-                seen |= 1 << i;
+            int accepted = 0;
+            if (budget > 0) {
+                int share = budget / (usable - i);
+                accepted = sink.insert((int) (share * arrives), false);
+                if (accepted > 0) {
+                    int paid = (int) Math.min(budget, Math.ceil(accepted / arrives));
+                    store.set(store.amount() - paid);
+                    budget -= paid;
+                    sent += accepted;
+                    seen |= 1 << i;
+                }
+            }
+            if (accepted == 0) {
+                int room = store.capacity() - store.amount();
+                int pullCap = Math.min(Rules.pylonRate(tier("speed")), room);
+                if (pullCap > 0 && sink.amount() > 0) {
+                    boolean outputOnly = sink.insert(1, true) == 0;
+                    int want = 0;
+                    if (outputOnly) {
+                        want = pullCap;
+                    } else if (sink.capacity() > 0 && (long) store.amount() * sink.capacity() < (long) sink.amount() * store.capacity()) {
+                        double eq = (double) ((long) store.amount() + sink.amount()) / ((long) store.capacity() + sink.capacity());
+                        long diff = Math.round(eq * store.capacity()) - store.amount();
+                        want = (int) Math.min(pullCap, Math.max(0L, diff));
+                    }
+                    if (want > 0) {
+                        int rawWant = (int) Math.min(Rules.pylonRate(tier("speed")), Math.ceil(want / arrives));
+                        int simPull = sink.extract(rawWant, true);
+                        int canAccept = store.insert((int) (simPull * arrives), true);
+                        if (canAccept > 0) {
+                            int toPull = (int) Math.min(simPull, Math.ceil(canAccept / arrives));
+                            int pulled = sink.extract(toPull, false);
+                            int gained = store.insert((int) (pulled * arrives), false);
+                            if (gained > 0) {
+                                sent += gained;
+                                seen |= 1 << i;
+                            }
+                        }
+                    }
+                }
             }
         }
         if (sent > 0) {

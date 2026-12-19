@@ -39,6 +39,11 @@ def machine(kind, name, ingredients, result, count, energy, time):
            "energy": energy, "time": time}, MOD, "recipe", name + ".json")
 
 
+def infusing(name, base, infuse, amount, result, count, energy, time):
+    write({"type": f"{MOD}:infusing", "base": item(base), "infuse": infuse, "amount": amount,
+           "result": {"id": item(result), "count": count}, "energy": energy, "time": time}, MOD, "recipe", name + ".json")
+
+
 def block_loot(name, drop=None, fortune=False, count=None):
     """26.x loot format: an entry has `condition` and `modifier`, and conditions say `type`."""
     entry = {"type": "minecraft:item", "name": item(drop or name)}
@@ -61,57 +66,58 @@ def block_loot(name, drop=None, fortune=False, count=None):
 
 
 def main():
-    # crafting
-    shaped("arc_pulverizer", ["IPI", "CFC", "III"], {"I": "minecraft:iron_ingot", "P": "minecraft:piston", "C": "minecraft:copper_ingot", "F": "minecraft:furnace"}, "arc_pulverizer")
-    shaped("resonance_refiner", ["IGI", "RFA", "III"], {"I": "minecraft:iron_ingot", "G": "minecraft:glass", "R": "minecraft:redstone", "F": "minecraft:blast_furnace", "A": "astrite_dust"}, "resonance_refiner")
-    shaped("reactor_casing", ["III", "ICI", "III"], {"I": "minecraft:iron_ingot", "C": "minecraft:copper_ingot"}, "reactor_casing", 4)
-    shaped("arc_glass", ["IGI", "GGG", "IGI"], {"I": "minecraft:iron_ingot", "G": "minecraft:glass"}, "arc_glass", 4)
-    shaped("coil_core", ["CRC", "RDR", "CRC"], {"C": "minecraft:copper_ingot", "R": "minecraft:redstone", "D": "astrite_dust"}, "coil_core", 2)
-    shaped("stabilizer_frame", ["IRI", "RGR", "IRI"], {"I": "minecraft:iron_ingot", "R": "resonite_dust", "G": "minecraft:glass"}, "stabilizer_frame", 2)
-    shaped("matrix_bus", ["ICI", "CRC", "ICI"], {"I": "minecraft:iron_ingot", "C": "minecraft:copper_ingot", "R": "minecraft:redstone_block"}, "matrix_bus")
-    shaped("reactor_controller", ["CDC", "DOD", "CBC"], {"C": "reactor_casing", "D": "minecraft:diamond", "O": "coil_core", "B": "matrix_bus"}, "reactor_controller")
-    shaped("capacitor_controller", ["CDC", "DOD", "CBC"], {"C": "reactor_casing", "D": "minecraft:gold_ingot", "O": "coil_core", "B": "matrix_bus"}, "capacitor_controller")
-    shaped("pylon_base", ["ICI", "CMC", "III"], {"I": "minecraft:iron_ingot", "C": "minecraft:copper_ingot", "M": "matrix_bus"}, "pylon_base")
-    shaped("pylon_mast", ["ICI", "ICI", "ICI"], {"I": "minecraft:iron_ingot", "C": "minecraft:copper_ingot"}, "pylon_mast", 2)
-    shaped("pylon_crown", ["ICI", "DOD", "III"], {"I": "minecraft:iron_ingot", "C": "minecraft:amethyst_shard", "D": "minecraft:diamond", "O": "coil_core"}, "pylon_crown")
-    shaped("pylon_linker", ["  D", " C ", "I  "], {"D": "resonite_dust", "C": "minecraft:copper_ingot", "I": "minecraft:iron_ingot"}, "pylon_linker")
+    # crafting (near-endgame progression: Obsidian/Diamond -> Infuser -> Tiered Alloys -> Reactor -> Slag -> Netherite Arcsteel -> Capacitor/Substation/Pylons)
+    shaped("arc_pulverizer", ["ODO", "PFP", "ORO"], {"O": "minecraft:obsidian", "D": "minecraft:diamond", "P": "minecraft:piston", "F": "minecraft:blast_furnace", "R": "minecraft:redstone_block"}, "arc_pulverizer")
+    shaped("arc_infuser", ["OCO", "BFA", "ODO"], {"O": "minecraft:obsidian", "C": "minecraft:copper_block", "B": "minecraft:blaze_rod", "F": "minecraft:blast_furnace", "A": "astrite_dust", "D": "minecraft:diamond"}, "arc_infuser")
+    shaped("resonance_refiner", ["AGA", "EFR", "ODO"], {"A": "astrite_steel_ingot", "G": "arc_glass", "E": "minecraft:ender_eye", "F": "minecraft:blast_furnace", "R": "resonite_alloy_ingot", "O": "minecraft:obsidian", "D": "minecraft:diamond"}, "resonance_refiner")
+    shaped("empty_arc_fuel_rod", [" A ", "AGA", " A "], {"A": "astrite_steel_ingot", "G": "arc_glass"}, "empty_arc_fuel_rod")
+    shaped("reactor_casing", ["OAO", "AIA", "OAO"], {"O": "minecraft:obsidian", "A": "astrite_steel_ingot", "I": "minecraft:iron_block"}, "reactor_casing", 2)
+    shaped("arc_glass", ["AGA", "GDG", "AGA"], {"A": "astrite_steel_ingot", "G": "minecraft:glass", "D": "minecraft:diamond"}, "arc_glass", 2)
+    shaped("coil_core", ["CRC", "RBR", "CRC"], {"C": "resonite_alloy_ingot", "R": "minecraft:redstone_block", "B": "minecraft:copper_block"}, "coil_core", 1)
+    shaped("stabilizer_frame", ["OVO", "VGV", "OVO"], {"O": "minecraft:obsidian", "V": "voltite_alloy_ingot", "G": "arc_glass"}, "stabilizer_frame", 1)
+    shaped("matrix_bus", ["AVA", "CRC", "AVA"], {"A": "astrite_steel_ingot", "V": "voltite_alloy_ingot", "C": "resonite_alloy_ingot", "R": "minecraft:redstone_block"}, "matrix_bus", 1)
+    shaped("reactor_controller", ["CHC", "HNH", "CBC"], {"C": "reactor_casing", "H": "heliox_alloy_ingot", "N": "minecraft:nether_star", "B": "matrix_bus"}, "reactor_controller")
+    shaped("capacitor_controller", ["CSC", "SOS", "CBC"], {"C": "reactor_casing", "S": "arcsteel_ingot", "O": "coil_core", "B": "matrix_bus"}, "capacitor_controller")
+    shaped("substation_controller", ["CLC", "SOS", "HBH"], {"C": "reactor_casing", "L": "minecraft:lightning_rod", "S": "arcsteel_ingot", "O": "coil_core", "H": "heliox_alloy_ingot", "B": "matrix_bus"}, "substation_controller")
+    shaped("pylon_base", ["SCS", "CMC", "SSS"], {"S": "arcsteel_ingot", "C": "resonite_alloy_ingot", "M": "matrix_bus"}, "pylon_base")
+    shaped("pylon_mast", ["ACA", "ACA", "ACA"], {"A": "astrite_steel_ingot", "C": "resonite_alloy_ingot"}, "pylon_mast", 2)
+    shaped("pylon_crown", ["SHS", "HEH", "CSC"], {"S": "arcsteel_ingot", "H": "heliox_alloy_ingot", "E": "minecraft:end_rod", "C": "coil_core"}, "pylon_crown")
+    shaped("pylon_linker", ["  H", " C ", "A  "], {"H": "heliox_alloy_ingot", "C": "resonite_alloy_ingot", "A": "astrite_steel_ingot"}, "pylon_linker")
     shapeless("guide_book", ["minecraft:book", "astrite_dust"], "guide_book")
 
     # machines
-    machine("pulverizing", "astrite_dust_from_ore", ["astrite_ore"], "astrite_dust", 2, 20000, 100)
-    machine("pulverizing", "resonite_dust_from_ore", ["resonite_ore"], "resonite_dust", 2, 20000, 100)
+    machine("pulverizing", "astrite_dust_from_ore", ["#c:ores/astrite"], "astrite_dust", 2, 20000, 100)
+    machine("pulverizing", "resonite_dust_from_ore", ["#c:ores/resonite"], "resonite_dust", 2, 20000, 100)
     machine("pulverizing", "astrite_dust_from_slag", ["depleted_resonance_slag"], "astrite_dust", 1, 10000, 60)
-    machine("refining", "charged_arc_fuel_rod", ["astrite_dust", "resonite_dust"], "charged_arc_fuel_rod", 1, 100000, 200)
+    machine("refining", "charged_arc_fuel_rod", ["empty_arc_fuel_rod", "resonite_dust"], "charged_arc_fuel_rod", 1, 250000, 240)
     machine("refining", "resonite_dust_from_slag", ["depleted_resonance_slag", "astrite_dust"], "resonite_dust", 1, 60000, 120)
 
-    # drops
-    for name in ("astrite_ore", "resonite_ore", "arc_pulverizer", "resonance_refiner", "reactor_casing", "arc_glass", "coil_core",
-                 "stabilizer_frame", "matrix_bus", "reactor_controller", "capacitor_controller", "pylon_base", "pylon_mast", "pylon_crown"):
+    # infusing (tiered alloy ladder; internal buffer: 400 mB per dust/crystal/prism/slag)
+    infusing("astrite_steel_ingot", "minecraft:iron_ingot", "astrite", 200, "astrite_steel_ingot", 1, 50000, 100)
+    infusing("resonite_alloy_ingot", "minecraft:copper_ingot", "resonite", 200, "resonite_alloy_ingot", 1, 50000, 100)
+    infusing("voltite_alloy_ingot", "astrite_steel_ingot", "voltite", 400, "voltite_alloy_ingot", 1, 100000, 140)
+    infusing("heliox_alloy_ingot", "resonite_alloy_ingot", "heliox", 400, "heliox_alloy_ingot", 1, 100000, 140)
+    infusing("arcsteel_ingot", "minecraft:netherite_ingot", "slag", 400, "arcsteel_ingot", 1, 250000, 200)
+    infusing("arc_glass_infused", "minecraft:glass", "astrite", 200, "arc_glass", 2, 40000, 80)
+
+    # drops (stone & deepslate astrite/resonite self-drops are generated by Barely Core MaterialData)
+    for name in ("arc_pulverizer", "resonance_refiner", "arc_infuser", "reactor_casing", "arc_glass", "coil_core",
+                 "stabilizer_frame", "matrix_bus", "reactor_controller", "capacitor_controller", "substation_controller", "pylon_base", "pylon_mast", "pylon_crown"):
         block_loot(name)
     block_loot("voltite_ore", "voltite_crystal", fortune=True, count=(1, 2))
+    block_loot("deepslate_voltite_ore", "voltite_crystal", fortune=True, count=(1, 2))
     block_loot("heliox_ore", "heliox_prism", fortune=True, count=(1, 2))
+    block_loot("deepslate_heliox_ore", "heliox_prism", fortune=True, count=(1, 2))
 
     # mining
-    blocks = ["astrite_ore", "resonite_ore", "voltite_ore", "heliox_ore", "arc_pulverizer", "resonance_refiner", "reactor_casing", "arc_glass",
-              "coil_core", "stabilizer_frame", "matrix_bus", "reactor_controller", "capacitor_controller", "pylon_base", "pylon_mast", "pylon_crown"]
+    blocks = ["astrite_ore", "resonite_ore", "voltite_ore", "heliox_ore",
+              "deepslate_astrite_ore", "deepslate_resonite_ore", "deepslate_voltite_ore", "deepslate_heliox_ore",
+              "arc_pulverizer", "resonance_refiner", "arc_infuser", "reactor_casing", "arc_glass",
+              "coil_core", "stabilizer_frame", "matrix_bus", "reactor_controller", "capacitor_controller", "substation_controller", "pylon_base", "pylon_mast", "pylon_crown"]
     write({"values": [f"{MOD}:{b}" for b in blocks]}, "minecraft", "tags", "block", "mineable", "pickaxe.json")
-    write({"values": [f"{MOD}:{b}" for b in blocks]}, "minecraft", "tags", "block", "needs_iron_tool.json")
+    write({"values": [f"{MOD}:{b}" for b in blocks]}, "minecraft", "tags", "block", "needs_diamond_tool.json")
 
-    # ore generation: deep, rare, all in the overworld
-    ores = {"astrite_ore": (6, 8, -64, 16), "resonite_ore": (5, 7, -64, 0), "voltite_ore": (3, 4, -64, -16), "heliox_ore": (3, 4, -64, -24)}
-    features = []
-    for name, (size, count, low, high) in ores.items():
-        write({"type": "minecraft:ore", "size": size, "discard_chance_on_air_exposure": 0.0, "targets": [
-                  {"target": {"predicate_type": "minecraft:tag_match", "tag": "minecraft:stone_ore_replaceables"}, "state": {"id": f"{MOD}:{name}"}},
-                  {"target": {"predicate_type": "minecraft:tag_match", "tag": "minecraft:deepslate_ore_replaceables"}, "state": {"id": f"{MOD}:{name}"}}]},
-              MOD, "worldgen", "feature", name + ".json")
-        write({"feature": f"{MOD}:{name}", "placement": [
-            {"type": "minecraft:count", "count": count}, {"type": "minecraft:in_square"},
-            {"type": "minecraft:height_range", "height": {"type": "minecraft:uniform", "min_inclusive": {"absolute": low}, "max_inclusive": {"absolute": high}}},
-            {"type": "minecraft:biome"}]}, MOD, "worldgen", "placed_feature", name + ".json")
-        features.append(f"{MOD}:{name}")
-    write({"type": "neoforge:add_features", "biomes": "#minecraft:is_overworld", "features": features, "step": "underground_ores"},
-          MOD, "neoforge", "biome_modifier", "ores.json")
+    # Ore worldgen is owned by Barely Core OreWorldgen via ./gradlew generateMaterials.
 
     lang()
 
@@ -119,12 +125,16 @@ def main():
 def lang():
     names = {
         "astrite_ore": "Astrite Ore", "resonite_ore": "Resonite Ore", "voltite_ore": "Voltite Ore", "heliox_ore": "Heliox Ore",
-        "arc_pulverizer": "Arc Pulverizer", "resonance_refiner": "Resonance Refiner", "reactor_casing": "Reactor Casing",
+        "deepslate_astrite_ore": "Deepslate Astrite Ore", "deepslate_resonite_ore": "Deepslate Resonite Ore",
+        "deepslate_voltite_ore": "Deepslate Voltite Ore", "deepslate_heliox_ore": "Deepslate Heliox Ore",
+        "arc_pulverizer": "Arc Pulverizer", "resonance_refiner": "Resonance Refiner", "arc_infuser": "Arc Infuser", "reactor_casing": "Reactor Casing",
         "arc_glass": "Arc Glass", "coil_core": "Coil Core", "stabilizer_frame": "Stabilizer Frame", "matrix_bus": "Matrix Bus",
-        "reactor_controller": "Reactor Controller", "capacitor_controller": "Capacitor Controller", "pylon_base": "Pylon Base",
+        "reactor_controller": "Reactor Controller", "capacitor_controller": "Capacitor Controller", "substation_controller": "Substation Controller", "pylon_base": "Pylon Base",
         "pylon_mast": "Pylon Mast", "pylon_crown": "Pylon Crown", "astrite_dust": "Astrite Dust", "resonite_dust": "Resonite Dust",
-        "charged_arc_fuel_rod": "Charged Arc Fuel Rod", "voltite_crystal": "Voltite Crystal", "heliox_prism": "Heliox Prism",
+        "empty_arc_fuel_rod": "Empty Arc Fuel Rod", "charged_arc_fuel_rod": "Charged Arc Fuel Rod", "voltite_crystal": "Voltite Crystal", "heliox_prism": "Heliox Prism",
         "depleted_resonance_slag": "Depleted Resonance Slag", "pylon_linker": "Pylon Linker", "guide_book": "Arc Energy Guide",
+        "astrite_steel_ingot": "Astrite Steel Ingot", "resonite_alloy_ingot": "Resonant Copper Ingot",
+        "voltite_alloy_ingot": "Voltite Alloy Ingot", "heliox_alloy_ingot": "Heliox Alloy Ingot", "arcsteel_ingot": "Arcsteel Ingot",
     }
     out = {}
     for k, v in names.items():
@@ -132,6 +142,11 @@ def lang():
     out["itemGroup.arc_energy"] = "Arc Energy"
     for key, text in {
         "gui.arc_energy.energy": "Energy", "gui.arc_energy.capacity": "Capacity", "gui.arc_energy.rate": "%s FE/t",
+        "gui.arc_energy.rate_label": "Rate", "gui.arc_energy.size_label": "Size",
+        "gui.arc_energy.range_label": "Range", "gui.arc_energy.links_label": "Links",
+        "gui.arc_energy.charge_label": "Charge", "gui.arc_energy.buffer_label": "Buffer",
+        "gui.arc_energy.inputs": "Inputs", "gui.arc_energy.blocks": "%s blocks",
+        "gui.arc_energy.links_value": "%s / %s",
         "gui.arc_energy.input": "Input", "gui.arc_energy.output": "Output", "gui.arc_energy.heat": "Heat",
         "gui.arc_energy.fuel": "Fuel", "gui.arc_energy.progress": "Progress", "gui.arc_energy.size": "%s x %s x %s",
         "gui.arc_energy.range": "Range %s", "gui.arc_energy.links": "Links %s of %s", "gui.arc_energy.catalyst": "Catalysts",
@@ -144,9 +159,59 @@ def lang():
         "chip.arc_energy.range": "Range", "chip.arc_energy.speed": "Speed", "chip.arc_energy.capacity": "Capacity",
         "chip.arc_energy.efficiency": "Efficiency", "chip.arc_energy.parallel": "Parallel",
         "info.arc_energy.formed": "Formed", "info.arc_energy.loose": "Not formed",
-        "jei.arc_energy.pulverizing": "Pulverizing", "jei.arc_energy.refining": "Refining",
-        "config.arc_energy.overheat": "Overheat", "gui.arc_energy.guide": "Arc Energy Guide", "gui.arc_energy.previous": "Previous",
+        "jei.arc_energy.pulverizing": "Pulverizing", "jei.arc_energy.refining": "Refining", "jei.arc_energy.infusing": "Infusing",
+        "jei.arc_energy.reactor_fuel": "Arc Reactor",
+        "jei.arc_energy.energy_time": "%s FE  •  %ss",
+        "jei.arc_energy.infuse_info": "%s mB %s  •  %s FE",
+        "jei.arc_energy.infuse_yield": "1 item = %s mB  •  %ss",
+        "jei.arc_energy.reactor.rod.1": "6k units • 2.5k FE/t per coil",
+        "jei.arc_energy.reactor.rod.2": "Makes 1 Depleted Resonance Slag",
+        "jei.arc_energy.reactor.voltite.1": "Voltite: -30% burn, -20% heat",
+        "jei.arc_energy.reactor.voltite.2": "Lasts 30 min (36,000 ticks)",
+        "jei.arc_energy.reactor.heliox.1": "Heliox: +75% FE/t, +45% heat",
+        "jei.arc_energy.reactor.heliox.2": "Lasts 30 min (36,000 ticks)",
+        "gui.arc_energy.infuse": "Infuse", "gui.arc_energy.dump": "Dump",
+        "gui.arc_energy.infusion.astrite": "Astrite", "gui.arc_energy.infusion.resonite": "Resonite",
+        "gui.arc_energy.infusion.voltite": "Voltite", "gui.arc_energy.infusion.heliox": "Heliox",
+        "gui.arc_energy.infusion.slag": "Slag",
+        "gui.arc_energy.chip.speed": "Increases processing and transfer speed",
+        "gui.arc_energy.chip.efficiency": "Reduces FE cost and pylon distance loss",
+        "gui.arc_energy.chip.capacity": "Increases internal FE buffer capacity",
+        "gui.arc_energy.chip.range": "Extends pylon crown-to-crown link range",
+        "gui.arc_energy.chip.parallel": "Adds extra simultaneous pylon links",
+        "gui.arc_energy.chip.max": "Stack up to 5 (Tier I-V)",
+        "gui.arc_energy.slot.fuel": "Charged Arc Fuel Rod",
+        "gui.arc_energy.slot.voltite": "Voltite Crystal (lower heat & fuel burn)",
+        "gui.arc_energy.slot.heliox": "Heliox Prism (1.75x output, higher heat)",
+        "gui.arc_energy.slot.slag": "Depleted Resonance Slag output",
+        "gui.arc_energy.slot.infuse": "Infusion Input",
+        "gui.arc_energy.slot.infuse_items": "Astrite Dust, Resonite Dust, Voltite Crystal, Heliox Prism, or Slag",
+        "gui.arc_energy.slot.infuse_base": "Base Ingot or Glass",
+        "gui.arc_energy.slot.pulverize_in": "Ore or Slag input",
+        "gui.arc_energy.slot.refine_in": "Refining ingredient",
+        "gui.arc_energy.slot.output": "Output",
+        "config.arc_energy.overheat": "Overheat", "config.arc_energy.reduced_effects": "Reduced Effects", "gui.arc_energy.guide": "Arc Energy Guide", "gui.arc_energy.previous": "Previous",
         "gui.arc_energy.next": "Next",
+        "gui.arc_energy.blueprint.title": "Builder Helper",
+        "gui.arc_energy.blueprint.show": "Show Guide",
+        "gui.arc_energy.blueprint.all_layers": "All Layers",
+        "gui.arc_energy.blueprint.dimensions": "Dimensions",
+        "gui.arc_energy.blueprint.presets": "Presets",
+        "gui.arc_energy.blueprint.materials": "Materials",
+        "gui.arc_energy.blueprint.width": "Width",
+        "gui.arc_energy.blueprint.height": "Height",
+        "gui.arc_energy.blueprint.depth": "Depth",
+        "gui.arc_energy.blueprint.new": "Switch to Blueprint",
+        "gui.arc_energy.blueprint.layer": "Layer %s / %s",
+        "gui.arc_energy.blueprint.full_view": "All Layers (%s×%s×%s)",
+        "gui.arc_energy.blueprint.repair_missing": "Repair Mode — %s missing",
+        "gui.arc_energy.blueprint.repair_wrong": "Repair Mode — %s missing, %s wrong",
+        "gui.arc_energy.blueprint.hint": "Ghosts update live as you build.",
+        "gui.arc_energy.blueprint.mat.casing": "Casing",
+        "gui.arc_energy.blueprint.mat.glass": "Glass",
+        "gui.arc_energy.blueprint.mat.bus": "Bus",
+        "gui.arc_energy.blueprint.mat.coil": "Coil",
+        "gui.arc_energy.blueprint.mat.frame": "Frame",
     }.items():
         out[key] = text
     book(out)
@@ -158,8 +223,10 @@ def lang():
 
 
 def blocks_set():
-    return {"astrite_ore", "resonite_ore", "voltite_ore", "heliox_ore", "arc_pulverizer", "resonance_refiner", "reactor_casing", "arc_glass",
-            "coil_core", "stabilizer_frame", "matrix_bus", "reactor_controller", "capacitor_controller", "pylon_base", "pylon_mast", "pylon_crown"}
+    return {"astrite_ore", "resonite_ore", "voltite_ore", "heliox_ore",
+            "deepslate_astrite_ore", "deepslate_resonite_ore", "deepslate_voltite_ore", "deepslate_heliox_ore",
+            "arc_pulverizer", "resonance_refiner", "arc_infuser", "reactor_casing", "arc_glass",
+            "coil_core", "stabilizer_frame", "matrix_bus", "reactor_controller", "capacitor_controller", "substation_controller", "pylon_base", "pylon_mast", "pylon_crown"}
 
 
 CHAPTERS = [
@@ -174,7 +241,7 @@ CHAPTERS = [
         ("Machine chips", "Both machines take Arc Driller Speed, Efficiency and Capacity chips. The number of chips in a slot is its tier."),
     ]),
     ("reactor", "Reactor", "reactor_controller", [
-        ("Building one", "A reactor is a box of casing, glass and buses, 3 blocks to 64 on a side, with one Reactor Controller in the shell."),
+        ("Building one", "A reactor is a box of casing, glass and buses with odd width and depth, from 5 x 5 x 5 up to 64 on a side, with one Reactor Controller in the shell."),
         ("Inside", "The inside holds only Coil Cores and Stabilizer Frames. Coils make power and heat. Frames cool and save fuel."),
         ("Catalysts", "Voltite burns less fuel and runs cooler. Heliox gives 1.75 times the power and runs hotter. Each lasts 30 minutes."),
         ("Output", "Matrix Buses are the FE ports. Power leaves through any bus into the blocks next to it."),
@@ -187,8 +254,12 @@ CHAPTERS = [
     ("pylon", "Pylons", "pylon_crown", [
         ("Building one", "Stack a Pylon Base, 1 to 14 Pylon Masts and a Pylon Crown. The height is only looks."),
         ("Chips", "Arc Driller chips in the base set everything: Range, Speed, Capacity, Efficiency and Parallel."),
-        ("Linking", "Sneak and use a Pylon Linker on a pylon to pick it, then sneak and use it on another pylon or any FE block."),
+        ("Linking", "Sneak and use a Pylon Linker on a pylon to pick it, then sneak and use it on another pylon or any FE block. Power flows whichever way it is needed."),
         ("Numbers", "Bare: 12 blocks, 50,000 FE/t, 3,000,000 FE, 1 link. Tier V: 64 blocks, 250,000 FE/t, 100,000,000 FE, 6 links."),
+    ]),
+    ("substation", "Substation", "substation_controller", [
+        ("Building one", "A substation is a compact transformer box from 2 x 2 x 2 up to 4 x 4 x 4 around a Substation Controller with at least one Matrix Bus. Coil Cores inside raise its buffer and bus output rate."),
+        ("Power flow", "Link any Pylon to any block of a formed substation. Power lands on its roof arrester, fills its transfer buffer and pushes out through every Matrix Bus into pipes, cables and machines."),
     ]),
     ("recipes", "Recipes", "guide_book", []),
 ]

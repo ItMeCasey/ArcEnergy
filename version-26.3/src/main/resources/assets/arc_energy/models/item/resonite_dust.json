@@ -1,6 +1,1 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "arc_energy:item/resonite_dust"
-  }
-}
+{"parent":"minecraft:item/generated","textures":{"layer0":"arc_energy:item/resonite_dust"}}

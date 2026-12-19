@@ -3,6 +3,7 @@ package com.itmecasey.arc_energy.menu;
 import com.itmecasey.arc_energy.Kind;
 import com.itmecasey.arc_energy.Menus;
 import com.itmecasey.arc_energy.machine.ArcBlockEntity;
+import com.itmecasey.arc_energy.machine.InfuserBlockEntity;
 import com.itmecasey.barelycore.api.inventory.MenuTransfers;
 import com.itmecasey.barelycore.api.inventory.PlayerInventorySlots;
 import com.itmecasey.barelycore.api.inventory.SlotRange;
@@ -19,8 +20,27 @@ import net.minecraft.world.item.ItemStack;
 
 /** One menu for every Arc Energy screen; the kind says which slots it has. */
 public class ArcMenu extends AbstractContainerMenu {
-    public static final int WIDTH = 176;
+    public static final int WIDTH = 212;
+    public static final int INV_X = 25;
     public static final int LIFT = UpgradeStripLayout.Y;
+
+    public static int height(Kind kind) {
+        return switch (kind) {
+            case REACTOR -> 218;
+            case INFUSER -> 198;
+            case PULVERIZER, REFINER -> 192;
+            default -> 186;
+        };
+    }
+
+    public static int invY(Kind kind) {
+        return switch (kind) {
+            case REACTOR -> 132;
+            case INFUSER -> 112;
+            case PULVERIZER, REFINER -> 106;
+            default -> 100;
+        };
+    }
 
     /** The chip slots, in a window a few pixels clear of the panel's right edge. */
     public static UpgradeStripLayout strip(Kind kind) {
@@ -41,9 +61,10 @@ public class ArcMenu extends AbstractContainerMenu {
         this.container = container;
         this.data = data;
         int[][] plain = switch (kind) {
-            case PULVERIZER -> new int[][] {{48, 53}, {110, 53}};
-            case REFINER -> new int[][] {{34, 53}, {56, 53}, {118, 53}};
-            case REACTOR -> new int[][] {{34, 57}, {62, 57}, {80, 57}, {140, 57}};
+            case PULVERIZER -> new int[][] {{62, 64}, {140, 64}};
+            case REFINER -> new int[][] {{48, 64}, {70, 64}, {146, 64}};
+            case INFUSER -> new int[][] {{42, 62}, {92, 62}, {160, 62}};
+            case REACTOR -> new int[][] {{40, 86}, {76, 86}, {98, 86}, {168, 86}};
             default -> new int[0][];
         };
         for (int i = 0; i < kind.slots(); i++) {
@@ -62,7 +83,7 @@ public class ArcMenu extends AbstractContainerMenu {
                 }
             });
         }
-        addStandardInventorySlots(inventory, 8, 84);
+        addStandardInventorySlots(inventory, INV_X, invY(kind));
         addDataSlots(data);
     }
 
@@ -110,6 +131,15 @@ public class ArcMenu extends AbstractContainerMenu {
             slot.setChanged();
         }
         return before;
+    }
+
+    @Override
+    public boolean clickMenuButton(Player player, int id) {
+        if (id == 0 && container instanceof InfuserBlockEntity infuser) {
+            infuser.dumpInfusion();
+            return true;
+        }
+        return false;
     }
 
     @Override

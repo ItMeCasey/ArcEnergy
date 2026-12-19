@@ -101,4 +101,18 @@ public final class Rules {
     public static int machineEnergy(int recipeEnergy, int efficiencyTier) {
         return (int) (recipeEnergy * (1 - 0.1 * tier(efficiencyTier)));
     }
+
+    // Substation transfer buffer and bus throughput, by coil count (0 coils allowed on 2x2x2).
+    public static final int SUBSTATION_MIN = 2;
+    public static final int SUBSTATION_MAX = 4;
+    public static final long SUBSTATION_BUFFER_PER_COIL = 1_000_000L;
+    public static final int SUBSTATION_RATE_PER_COIL = 250_000;
+
+    public static long substationBuffer(int coils) {
+        return (1L + Math.max(0, coils)) * SUBSTATION_BUFFER_PER_COIL;
+    }
+
+    public static int substationRate(int coils) {
+        return (1 + Math.max(0, coils)) * SUBSTATION_RATE_PER_COIL;
+    }
 }

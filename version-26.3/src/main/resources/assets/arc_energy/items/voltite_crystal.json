@@ -1,6 +1,1 @@
-{
-  "model": {
-    "type": "minecraft:model",
-    "model": "arc_energy:item/voltite_crystal"
-  }
-}
+{"model":{"type":"minecraft:model","model":"arc_energy:item/voltite_crystal"}}

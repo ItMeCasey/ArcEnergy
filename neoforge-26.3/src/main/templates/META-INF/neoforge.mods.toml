@@ -44,3 +44,10 @@ description='''${mod_description}'''
     versionRange="[${arcdriller_version},)"
     ordering="AFTER"
     side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="modjs"
+    type="optional"
+    versionRange="*"
+    ordering="BEFORE"
+    side="BOTH"

@@ -1,6 +1,8 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/orientable",
   "textures": {
-    "all": "arc_energy:block/capacitor_controller"
+    "front": "arc_energy:block/capacitor_controller",
+    "side": "arc_energy:block/reactor_casing",
+    "top": "arc_energy:block/reactor_casing"
   }
 }

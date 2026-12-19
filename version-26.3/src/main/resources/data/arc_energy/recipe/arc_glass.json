@@ -2,16 +2,17 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "IGI",
-    "GGG",
-    "IGI"
+    "AGA",
+    "GDG",
+    "AGA"
   ],
   "key": {
-    "I": "minecraft:iron_ingot",
-    "G": "minecraft:glass"
+    "A": "arc_energy:astrite_steel_ingot",
+    "G": "minecraft:glass",
+    "D": "minecraft:diamond"
   },
   "result": {
     "id": "arc_energy:arc_glass",
-    "count": 4
+    "count": 2
   }
 }

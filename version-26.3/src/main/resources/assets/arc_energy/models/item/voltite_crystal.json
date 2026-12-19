@@ -1,6 +1,1 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "arc_energy:item/voltite_crystal"
-  }
-}
+{"parent":"minecraft:item/generated","textures":{"layer0":"arc_energy:item/voltite_crystal"}}

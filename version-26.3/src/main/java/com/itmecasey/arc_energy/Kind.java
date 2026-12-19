@@ -4,8 +4,10 @@ package com.itmecasey.arc_energy;
 public enum Kind {
     PULVERIZER("arc_pulverizer", 2, "speed", "efficiency", "capacity"),
     REFINER("resonance_refiner", 3, "speed", "efficiency", "capacity"),
+    INFUSER("arc_infuser", 3, "speed", "efficiency", "capacity"),
     REACTOR("reactor_controller", 4),
     CAPACITOR("capacitor_controller", 0),
+    SUBSTATION("substation_controller", 0),
     PYLON("pylon_base", 0, "range", "speed", "capacity", "efficiency", "parallel");
 
     public final String block;

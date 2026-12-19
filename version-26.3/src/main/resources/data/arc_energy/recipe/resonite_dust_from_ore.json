@@ -1,7 +1,7 @@
 {
   "type": "arc_energy:pulverizing",
   "ingredients": [
-    "arc_energy:resonite_ore"
+    "#c:ores/resonite"
   ],
   "result": {
     "id": "arc_energy:resonite_dust",

@@ -1,0 +1,12 @@
+{
+  "type": "arc_energy:infusing",
+  "base": "arc_energy:resonite_alloy_ingot",
+  "infuse": "heliox",
+  "amount": 400,
+  "result": {
+    "id": "arc_energy:heliox_alloy_ingot",
+    "count": 1
+  },
+  "energy": 100000,
+  "time": 140
+}

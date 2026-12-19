@@ -2,13 +2,13 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "ICI",
+    "SCS",
     "CMC",
-    "III"
+    "SSS"
   ],
   "key": {
-    "I": "minecraft:iron_ingot",
-    "C": "minecraft:copper_ingot",
+    "S": "arc_energy:arcsteel_ingot",
+    "C": "arc_energy:resonite_alloy_ingot",
     "M": "arc_energy:matrix_bus"
   },
   "result": {

@@ -16,7 +16,8 @@ public final class KubeJsBridge {
     public static final ArcEnergyApi API = new ArcEnergyApi("KUBEJS");
 
     static final String SCRIPT = "// Written by Arc Energy. An existing file is never overwritten.\n"
-            + "global.ArcEnergy = Java.loadClass('com.itmecasey.arc_energy.script.KubeJsBridge').API\n";
+            + "global.ArcEnergy = Java.loadClass('com.itmecasey.arc_energy.script.KubeJsBridge').API\n"
+            + "global.ArcEnergy.clearListeners()\n";
 
     private static final Logger LOG = Logger.getLogger("arc_energy");
 

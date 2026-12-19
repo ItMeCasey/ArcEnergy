@@ -2,13 +2,13 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "ICI",
-    "ICI",
-    "ICI"
+    "ACA",
+    "ACA",
+    "ACA"
   ],
   "key": {
-    "I": "minecraft:iron_ingot",
-    "C": "minecraft:copper_ingot"
+    "A": "arc_energy:astrite_steel_ingot",
+    "C": "arc_energy:resonite_alloy_ingot"
   },
   "result": {
     "id": "arc_energy:pylon_mast",

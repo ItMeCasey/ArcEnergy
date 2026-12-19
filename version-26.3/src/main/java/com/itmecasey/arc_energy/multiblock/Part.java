@@ -7,7 +7,8 @@ public enum Part {
     FRAME("stabilizer_frame", false, true),
     BUS("matrix_bus", true, false),
     REACTOR("reactor_controller", true, false),
-    CAPACITOR("capacitor_controller", true, false);
+    CAPACITOR("capacitor_controller", true, false),
+    SUBSTATION("substation_controller", true, false);
 
     public final String id;
     public final boolean shell;

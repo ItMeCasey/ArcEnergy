@@ -1,5 +1,6 @@
 package com.itmecasey.arc_energy.multiblock;
 
+import com.itmecasey.arc_energy.Blueprint;
 import com.itmecasey.arc_energy.Config;
 import com.itmecasey.arc_energy.Kind;
 import com.itmecasey.arc_energy.ModContent;
@@ -40,6 +41,10 @@ public class ControllerBlockEntity extends ArcBlockEntity {
     public static final int NO_BUS = 7;
     public static final int OVERHEATED = 8;
 
+    public static final int FLOW_IDLE = 0;
+    public static final int FLOW_CHARGING = 1;
+    public static final int FLOW_DISCHARGING = 2;
+
     private static final Map<Level, Set<ControllerBlockEntity>> LOADED = new WeakHashMap<>();
     private static final int RESCAN_EVERY = 100;
 
@@ -55,6 +60,8 @@ public class ControllerBlockEntity extends ArcBlockEntity {
 
     /** What is at each place of the formed box: 0 air, 1 casing, 2 glass, 3 coil, 4 frame, 5 bus, 6 controller. x runs fastest, then z, then y. */
     private byte[] kinds = new byte[0];
+    /** Monotonic counter incremented only when structure bounds, windows, or kinds contents change. */
+    private int structureVersion;
 
     private Scan scan;
     private int wait = 5;
@@ -67,9 +74,238 @@ public class ControllerBlockEntity extends ArcBlockEntity {
     private int helioxTicks;
     private boolean tripped;
     private boolean running;
+    private int flow;
+    private int flowHold;
+    private int substationHold;
+    private long substationReceived;
+
+    // Builder Helper blueprint settings and exact last-formed repair snapshot
+    private boolean guideEnabled = true;
+    private boolean guideFull;
+    private int guideW;
+    private int guideH;
+    private int guideD;
+    private int guideYOffset;
+    private int guideVersion;
+    private BlockPos lastMin;
+    private BlockPos lastMax;
+    private byte[] lastKinds = new byte[0];
+
+    private final class SubstationInput implements BarelyCoreEnergyStorage, com.itmecasey.barelycore.api.storage.BarelyCoreEnergyCapabilities {
+        @Override
+        public boolean canReceive() {
+            return kind == Kind.SUBSTATION && formed();
+        }
+
+        @Override
+        public boolean canExtract() {
+            return false;
+        }
+
+        @Override
+        public int amount() {
+            return (int) Math.min(Integer.MAX_VALUE, stored);
+        }
+
+        @Override
+        public int capacity() {
+            return (int) Math.min(Integer.MAX_VALUE, ControllerBlockEntity.this.capacity());
+        }
+
+        @Override
+        public int insert(int amount, boolean simulate) {
+            if (kind != Kind.SUBSTATION || !formed() || amount <= 0) {
+                return 0;
+            }
+            long room = Math.max(0L, ControllerBlockEntity.this.capacity() - stored);
+            int take = (int) Math.min(amount, room);
+            if (!simulate && take > 0) {
+                stored += take;
+                substationReceived += take;
+                setChanged();
+            }
+            return take;
+        }
+
+        @Override
+        public int extract(int amount, boolean simulate) {
+            return 0;
+        }
+    }
+
+    private final BarelyCoreEnergyStorage substationInput = new SubstationInput();
 
     public ControllerBlockEntity(Kind kind, BlockPos pos, BlockState state) {
-        super(kind == Kind.CAPACITOR ? ModContent.capacitorType() : ModContent.reactorType(), kind, pos, state);
+        super(kind == Kind.CAPACITOR ? ModContent.capacitorType() : kind == Kind.SUBSTATION ? ModContent.substationType() : ModContent.reactorType(),
+                kind, pos, state);
+        if (kind == Kind.SUBSTATION) {
+            guideW = Rules.SUBSTATION_MIN;
+            guideH = Rules.SUBSTATION_MIN;
+            guideD = Rules.SUBSTATION_MIN;
+        } else {
+            guideW = 5;
+            guideH = 5;
+            guideD = 5;
+        }
+    }
+
+    public boolean guideEnabled() {
+        return guideEnabled;
+    }
+
+    public boolean guideFull() {
+        return guideFull;
+    }
+
+    public int guideW() {
+        return guideW;
+    }
+
+    public int guideH() {
+        return guideH;
+    }
+
+    public int guideD() {
+        return guideD;
+    }
+
+    public int guideYOffset() {
+        return guideYOffset;
+    }
+
+    public int guideVersion() {
+        return guideVersion;
+    }
+
+    public boolean hasRepairSnapshot() {
+        return lastMin != null && lastMax != null && lastKinds.length > 0;
+    }
+
+    /** Returns the blueprint byte kind for any world BlockState (0 air, 1..6 part, -1 other). */
+    public static byte partKindOf(BlockState state) {
+        if (state.isAir()) {
+            return Blueprint.AIR;
+        }
+        if (state.getBlock() instanceof PartBlock pb) {
+            return switch (pb.part) {
+                case CASING -> Blueprint.CASING;
+                case GLASS -> Blueprint.GLASS;
+                case COIL -> Blueprint.COIL;
+                case FRAME -> Blueprint.FRAME;
+                case BUS -> Blueprint.BUS;
+                case REACTOR, CAPACITOR, SUBSTATION -> Blueprint.CONTROLLER;
+            };
+        }
+        return Blueprint.OTHER;
+    }
+
+    public void onPlaced(Level level, BlockPos pos) {
+        if (kind == Kind.SUBSTATION) {
+            guideYOffset = 0;
+        } else {
+            BlockState below = level.getBlockState(pos.below());
+            guideYOffset = (below.getBlock() instanceof PartBlock || below.isAir() || below.canBeReplaced()) ? 1 : 0;
+        }
+        guideEnabled = true;
+        guideVersion++;
+        sync();
+    }
+
+    public void applyBlueprint(boolean enabled, boolean full, int w, int h, int d, boolean clearRepair) {
+        int[] clamped = Blueprint.clampSize(kind, w, h, d, Config.minSize.get(), Config.maxWidth.get(), Config.maxHeight.get(), Config.maxDepth.get());
+        guideEnabled = enabled;
+        guideFull = full;
+        guideW = clamped[0];
+        guideH = clamped[1];
+        guideD = clamped[2];
+        if (clearRepair) {
+            lastMin = null;
+            lastMax = null;
+            lastKinds = new byte[0];
+        }
+        guideVersion++;
+        if (min == null) {
+            wait = 1;
+        }
+        sync();
+    }
+
+    /** Optimistic client-side update so BlueprintScreen sliders/toggles reflect immediately while the packet is in flight. */
+    public void applyBlueprintClient(boolean enabled, boolean full, int w, int h, int d, boolean clearRepair) {
+        int[] clamped = Blueprint.clampSize(kind, w, h, d, Config.minSize.get(), Config.maxWidth.get(), Config.maxHeight.get(), Config.maxDepth.get());
+        guideEnabled = enabled;
+        guideFull = full;
+        guideW = clamped[0];
+        guideH = clamped[1];
+        guideD = clamped[2];
+        if (clearRepair) {
+            lastMin = null;
+            lastMax = null;
+            lastKinds = new byte[0];
+        }
+        guideVersion++;
+    }
+
+    public void requestScan() {
+        if (!formed() && scan == null) {
+            wait = 1;
+        }
+    }
+
+    /** Active target plan: exact last-formed repair snapshot when present, otherwise generated blueprint from facing. */
+    public Blueprint.Plan activePlan() {
+        if (hasRepairSnapshot()) {
+            int w = lastMax.getX() - lastMin.getX() + 1;
+            int h = lastMax.getY() - lastMin.getY() + 1;
+            int d = lastMax.getZ() - lastMin.getZ() + 1;
+            return Blueprint.fromSnapshot(lastMin.getX(), lastMin.getY(), lastMin.getZ(), w, h, d, lastKinds);
+        }
+        BlockState state = getBlockState();
+        Direction facing = state.hasProperty(ControllerBlock.FACING) ? state.getValue(ControllerBlock.FACING) : Direction.NORTH;
+        int dir = switch (facing) {
+            case SOUTH -> Blueprint.SOUTH;
+            case WEST -> Blueprint.WEST;
+            case EAST -> Blueprint.EAST;
+            default -> Blueprint.NORTH;
+        };
+        int minSize = kind == Kind.SUBSTATION ? Rules.SUBSTATION_MIN : 5;
+        int gw = Math.max(minSize, guideW);
+        int gh = Math.max(minSize, guideH);
+        int gd = Math.max(minSize, guideD);
+        return Blueprint.generate(kind, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), dir, gw, gh, gd, guideYOffset);
+    }
+
+    public BarelyCoreEnergyStorage substationInput() {
+        return substationInput;
+    }
+
+    /** Returns the formed substation controller whose box contains {@code pos}, or null. */
+    public static ControllerBlockEntity substationAt(Level level, BlockPos pos) {
+        Set<ControllerBlockEntity> set = LOADED.get(level);
+        if (set == null) {
+            return null;
+        }
+        for (ControllerBlockEntity c : set) {
+            if (!c.isRemoved() && c.kind == Kind.SUBSTATION && c.formed() && c.contains(pos)) {
+                return c;
+            }
+        }
+        return null;
+    }
+
+    /** World-space center of the Substation roof ceramic arrester orb (where Pylon arcs land). */
+    public net.minecraft.world.phys.Vec3 receiverPoint() {
+        if (min == null) {
+            return net.minecraft.world.phys.Vec3.atCenterOf(worldPosition).add(0, 1.5, 0);
+        }
+        return new net.minecraft.world.phys.Vec3(
+                (min.getX() + max.getX() + 1) * 0.5,
+                max.getY() + 2.55,
+                (min.getZ() + max.getZ() + 1) * 0.5);
+    }
+
+    public BlockPos receiverBlock() {
+        return BlockPos.containing(receiverPoint());
     }
 
     private static int[] noWindows() {
@@ -102,6 +338,10 @@ public class ControllerBlockEntity extends ArcBlockEntity {
         return kinds;
     }
 
+    public int structureVersion() {
+        return structureVersion;
+    }
+
     public boolean running() {
         return running;
     }
@@ -110,14 +350,42 @@ public class ControllerBlockEntity extends ArcBlockEntity {
         return status;
     }
 
+    public int flow() {
+        return flow;
+    }
+
+    /** Curved 0..8 charge bar reading for the Capacitor Matrix so even small early-game charge reads visibly. */
+    public int chargeLevel() {
+        if (kind != Kind.CAPACITOR || stored <= 0) {
+            return 0;
+        }
+        long cap = capacity();
+        if (cap <= 0) {
+            return 0;
+        }
+        double fill = Math.clamp((double) stored / cap, 0.0, 1.0);
+        if (fill >= 0.95) {
+            return 8;
+        }
+        return Math.min(7, 1 + (int) Math.floor(Math.pow(fill, 0.35) * 7.0));
+    }
+
     public double heat() {
         return heat;
     }
 
     /** Forge asks the block entity for this: the whole machine is drawn from the controller. */
     public net.minecraft.world.phys.AABB getRenderBoundingBox() {
-        return min == null ? new net.minecraft.world.phys.AABB(worldPosition)
-                : new net.minecraft.world.phys.AABB(min.getX() - 1, min.getY() - 1, min.getZ() - 1, max.getX() + 2, max.getY() + 3, max.getZ() + 2);
+        if (min != null) {
+            return new net.minecraft.world.phys.AABB(min.getX() - 1, min.getY() - 1, min.getZ() - 1,
+                    max.getX() + 2, max.getY() + (kind == Kind.CAPACITOR || kind == Kind.SUBSTATION ? 4 : 3), max.getZ() + 2);
+        }
+        if (guideEnabled || hasRepairSnapshot()) {
+            Blueprint.Plan plan = activePlan();
+            return new net.minecraft.world.phys.AABB(plan.minX() - 1, plan.minY() - 1, plan.minZ() - 1,
+                    plan.minX() + plan.w() + 1, plan.minY() + plan.h() + 1, plan.minZ() + plan.d() + 1);
+        }
+        return new net.minecraft.world.phys.AABB(worldPosition);
     }
 
     public int coils() {
@@ -132,6 +400,21 @@ public class ControllerBlockEntity extends ArcBlockEntity {
         for (ControllerBlockEntity controller : List.copyOf(set)) {
             if (!controller.isRemoved() && controller.contains(pos)) {
                 controller.unform();
+            }
+        }
+    }
+
+    static void partPlaced(ServerLevel level, BlockPos pos) {
+        Set<ControllerBlockEntity> set = LOADED.get(level);
+        if (set == null) {
+            return;
+        }
+        for (ControllerBlockEntity controller : List.copyOf(set)) {
+            if (!controller.isRemoved() && !controller.formed()) {
+                Blueprint.Plan plan = controller.activePlan();
+                if (plan.contains(pos.getX(), pos.getY(), pos.getZ(), 1)) {
+                    controller.wait = Math.min(controller.wait, 1);
+                }
             }
         }
     }
@@ -151,6 +434,9 @@ public class ControllerBlockEntity extends ArcBlockEntity {
         buses = List.of();
         windows = noWindows();
         kinds = new byte[0];
+        structureVersion++;
+        guideEnabled = true;
+        guideVersion++;
         running = false;
         rate = 0;
         status = CHECKING;
@@ -229,6 +515,13 @@ public class ControllerBlockEntity extends ArcBlockEntity {
         buses = done.buses;
         windows = done.windows;
         kinds = done.kinds;
+        lastMin = done.min;
+        lastMax = done.max;
+        lastKinds = done.kinds.clone();
+        guideW = done.max.getX() - done.min.getX() + 1;
+        guideH = done.max.getY() - done.min.getY() + 1;
+        guideD = done.max.getZ() - done.min.getZ() + 1;
+        guideVersion++;
         for (BlockPos pos : done.parts) {
             BlockState state = level.getBlockState(pos);
             if (state.getBlock() instanceof PartBlock && !state.getValue(PartBlock.FORMED)) {
@@ -237,6 +530,7 @@ public class ControllerBlockEntity extends ArcBlockEntity {
         }
         status = tripped ? OVERHEATED : OK;
         if (changed) {
+            structureVersion++;
             sync();
             ScriptEvents.fire("form", worldPosition, kind.block, coils);
         }
@@ -253,16 +547,20 @@ public class ControllerBlockEntity extends ArcBlockEntity {
             scan = new Scan();
         }
         boolean wasRunning = running;
+        int wasCharge = chargeLevel();
+        int wasFlow = flow;
         running = false;
         rate = 0;
         if (min != null) {
             if (kind == Kind.REACTOR) {
                 reactor();
-            } else {
+            } else if (kind == Kind.CAPACITOR) {
                 capacitor();
+            } else {
+                substation();
             }
         }
-        if (wasRunning != running) {
+        if (wasRunning != running || wasCharge != chargeLevel() || wasFlow != flow) {
             sync();
         }
     }
@@ -382,20 +680,75 @@ public class ControllerBlockEntity extends ArcBlockEntity {
                 stored += take;
             }
         }
-        rate = Math.abs(stored - before);
+        long delta = stored - before;
+        rate = Math.abs(delta);
         running = stored > 0;
+        if (delta > 0) {
+            if (flow == FLOW_CHARGING || flow == FLOW_IDLE || flowHold <= 0) {
+                flow = FLOW_CHARGING;
+                flowHold = 20;
+            } else {
+                flowHold--;
+            }
+        } else if (delta < 0) {
+            if (flow == FLOW_DISCHARGING || flow == FLOW_IDLE || flowHold <= 0) {
+                flow = FLOW_DISCHARGING;
+                flowHold = 20;
+            } else {
+                flowHold--;
+            }
+        } else if (flowHold > 0 && --flowHold == 0) {
+            flow = FLOW_IDLE;
+        }
         if (stored != before) {
             setChanged();
         }
         push(ports);
     }
 
-    private void push(List<BusBlockEntity> ports) {
+    private void substation() {
+        long capacity = capacity();
+        stored = Math.min(stored, capacity);
+        int ioRate = Rules.substationRate(coils);
+        List<BusBlockEntity> ports = busEntities();
+        long moved = 0;
+        for (BusBlockEntity bus : ports) {
+            bus.setOutput(true);
+            bus.setIoRate(ioRate);
+            BarelyCoreBattery buffer = bus.battery();
+            int add = (int) Math.min(stored, buffer.capacity() - buffer.amount());
+            if (add > 0) {
+                buffer.set(buffer.amount() + add);
+                stored -= add;
+                moved += add;
+            }
+        }
+        long pushed = push(ports);
+        long received = substationReceived;
+        substationReceived = 0;
+        rate = Math.max(Math.max(received, moved), pushed);
+        boolean activeNow = stored > 0 || received > 0 || moved > 0 || pushed > 0;
+        if (activeNow) {
+            running = true;
+            substationHold = 20;
+        } else if (substationHold > 0) {
+            substationHold--;
+            running = true;
+        } else {
+            running = false;
+        }
+        if (moved > 0 || pushed > 0) {
+            setChanged();
+        }
+    }
+
+    private long push(List<BusBlockEntity> ports) {
+        long totalSent = 0;
         for (BusBlockEntity bus : ports) {
             if (!bus.output()) {
                 continue;
             }
-            int budget = Math.min(Rules.BUS_IO, bus.battery().amount());
+            int budget = Math.min(bus.ioRate(), bus.battery().amount());
             for (Direction side : Direction.values()) {
                 if (budget <= 0) {
                     break;
@@ -409,14 +762,16 @@ public class ControllerBlockEntity extends ArcBlockEntity {
                     int sent = target.insert(budget, false);
                     bus.battery().set(bus.battery().amount() - sent);
                     budget -= sent;
+                    totalSent += sent;
                 }
             }
         }
+        return totalSent;
     }
 
     @Override
     public long energy() {
-        if (kind == Kind.CAPACITOR) {
+        if (kind == Kind.CAPACITOR || kind == Kind.SUBSTATION) {
             return stored;
         }
         long total = 0;
@@ -433,9 +788,11 @@ public class ControllerBlockEntity extends ArcBlockEntity {
         if (min == null) {
             return 0;
         }
-        return kind == Kind.CAPACITOR
-                ? Rules.capacity(coils, max.getX() - min.getX() + 1, max.getY() - min.getY() + 1, max.getZ() - min.getZ() + 1)
-                : (long) buses.size() * Rules.BUS_BUFFER;
+        return switch (kind) {
+            case CAPACITOR -> Rules.capacity(coils, max.getX() - min.getX() + 1, max.getY() - min.getY() + 1, max.getZ() - min.getZ() + 1);
+            case SUBSTATION -> Rules.substationBuffer(coils);
+            default -> (long) buses.size() * Rules.BUS_BUFFER;
+        };
     }
 
     @Override
@@ -466,6 +823,18 @@ public class ControllerBlockEntity extends ArcBlockEntity {
         out.putInt("heliox_ticks", helioxTicks);
         out.putBoolean("tripped", tripped);
         out.putBoolean("running", running);
+        out.putByte("flow", (byte) flow);
+        out.putBoolean("guide_on", guideEnabled);
+        out.putBoolean("guide_full", guideFull);
+        out.putInt("guide_w", guideW);
+        out.putInt("guide_h", guideH);
+        out.putInt("guide_d", guideD);
+        out.putInt("guide_yoff", guideYOffset);
+        if (lastMin != null && lastMax != null && lastKinds.length > 0) {
+            out.putLong("last_min", lastMin.asLong());
+            out.putLong("last_max", lastMax.asLong());
+            out.putIntArray("last_kinds", encode(lastKinds));
+        }
         if (min != null) {
             out.putLong("min", min.asLong());
             out.putLong("max", max.asLong());
@@ -494,15 +863,46 @@ public class ControllerBlockEntity extends ArcBlockEntity {
         helioxTicks = input.getIntOr("heliox_ticks", 0);
         tripped = input.getBooleanOr("tripped", false);
         running = input.getBooleanOr("running", false);
+        flow = input.getByteOr("flow", (byte) 0);
+        guideEnabled = input.getBooleanOr("guide_on", true);
+        guideFull = input.getBooleanOr("guide_full", false);
+        int defSize = kind == Kind.SUBSTATION ? Rules.SUBSTATION_MIN : 5;
+        guideW = input.getIntOr("guide_w", defSize);
+        guideH = input.getIntOr("guide_h", defSize);
+        guideD = input.getIntOr("guide_d", defSize);
+        guideYOffset = input.getIntOr("guide_yoff", 0);
+        var snapMin = input.getLong("last_min");
+        if (snapMin.isPresent()) {
+            BlockPos sm = BlockPos.of(snapMin.get());
+            BlockPos sx = BlockPos.of(input.getLongOr("last_max", 0));
+            int size = (sx.getX() - sm.getX() + 1) * (sx.getY() - sm.getY() + 1) * (sx.getZ() - sm.getZ() + 1);
+            lastMin = sm;
+            lastMax = sx;
+            lastKinds = size > 0 ? decode(input.getIntArray("last_kinds").orElse(new int[0]), size) : new byte[0];
+        } else {
+            lastMin = lastMax = null;
+            lastKinds = new byte[0];
+        }
+        guideVersion++;
         var low = input.getLong("min");
         if (low.isPresent()) {
-            min = BlockPos.of(low.get());
-            max = BlockPos.of(input.getLongOr("max", 0));
+            BlockPos nextMin = BlockPos.of(low.get());
+            BlockPos nextMax = BlockPos.of(input.getLongOr("max", 0));
+            int[] nextWindows = input.getIntArray("windows").orElseGet(ControllerBlockEntity::noWindows);
+            byte[] nextKinds = decode(input.getIntArray("kinds").orElse(new int[0]),
+                    (nextMax.getX() - nextMin.getX() + 1) * (nextMax.getY() - nextMin.getY() + 1) * (nextMax.getZ() - nextMin.getZ() + 1));
+            boolean structChanged = !nextMin.equals(min) || !nextMax.equals(max)
+                    || !java.util.Arrays.equals(nextWindows, windows) || !java.util.Arrays.equals(nextKinds, kinds);
+            min = nextMin;
+            max = nextMax;
             casings = input.getIntOr("casings", 0);
             coils = input.getIntOr("coils", 0);
             frames = input.getIntOr("frames", 0);
-            windows = input.getIntArray("windows").orElseGet(ControllerBlockEntity::noWindows);
-            kinds = decode(input.getIntArray("kinds").orElse(new int[0]), (max.getX() - min.getX() + 1) * (max.getY() - min.getY() + 1) * (max.getZ() - min.getZ() + 1));
+            if (structChanged) {
+                windows = nextWindows;
+                kinds = nextKinds;
+                structureVersion++;
+            }
             int[] flat = input.getIntArray("buses").orElse(new int[0]);
             List<BlockPos> list = new ArrayList<>(flat.length / 3);
             for (int i = 0; i + 2 < flat.length; i += 3) {
@@ -511,6 +911,9 @@ public class ControllerBlockEntity extends ArcBlockEntity {
             buses = list;
             status = OK;
         } else {
+            if (min != null) {
+                structureVersion++;
+            }
             min = max = null;
             buses = List.of();
             windows = noWindows();
@@ -578,7 +981,13 @@ public class ControllerBlockEntity extends ArcBlockEntity {
                     int h = max.getY() - min.getY() + 1;
                     int d = max.getZ() - min.getZ() + 1;
                     int least = Config.minSize.get();
-                    if (w < least || h < least || d < least) {
+                    if (kind == Kind.SUBSTATION) {
+                        if (w < Rules.SUBSTATION_MIN || h < Rules.SUBSTATION_MIN || d < Rules.SUBSTATION_MIN
+                                || w > Rules.SUBSTATION_MAX || h > Rules.SUBSTATION_MAX || d > Rules.SUBSTATION_MAX) {
+                            error = BAD_SIZE;
+                            return Result.DONE;
+                        }
+                    } else if (w < least || h < least || d < least || (w & 1) == 0 || (d & 1) == 0) {
                         error = BAD_SIZE;
                         return Result.DONE;
                     }
@@ -646,7 +1055,7 @@ public class ControllerBlockEntity extends ArcBlockEntity {
                     case COIL -> 3;
                     case FRAME -> 4;
                     case BUS -> 5;
-                    case REACTOR, CAPACITOR -> 6;
+                    case REACTOR, CAPACITOR, SUBSTATION -> 6;
                 };
                 BlockPos pos = at.immutable();
                 parts.add(pos);
@@ -655,18 +1064,31 @@ public class ControllerBlockEntity extends ArcBlockEntity {
                     case COIL -> coils++;
                     case FRAME -> frames++;
                     case BUS -> buses.add(pos);
-                    case REACTOR, CAPACITOR -> controllers++;
+                    case REACTOR, CAPACITOR, SUBSTATION -> {
+                        if (!part.id.equals(kind.block)) {
+                            error = CONTROLLERS;
+                            return Result.DONE;
+                        }
+                        controllers++;
+                    }
                     case GLASS -> window(x, y, z, w, h, d);
                 }
             }
             if (index < total) {
                 return Result.WORKING;
             }
-            error = controllers != 1 ? CONTROLLERS : coils == 0 ? NO_COIL : buses.isEmpty() ? NO_BUS : OK;
+            if (kind == Kind.SUBSTATION) {
+                error = controllers != 1 ? CONTROLLERS : buses.isEmpty() ? NO_BUS : OK;
+            } else {
+                error = controllers != 1 ? CONTROLLERS : coils == 0 ? NO_COIL : buses.isEmpty() ? NO_BUS : OK;
+            }
             return Result.DONE;
         }
 
         private int[] limits() {
+            if (kind == Kind.SUBSTATION) {
+                return new int[] {Rules.SUBSTATION_MAX, Rules.SUBSTATION_MAX, Rules.SUBSTATION_MAX};
+            }
             int size = Config.maxSize.get();
             int w = Config.maxWidth.get();
             int h = Config.maxHeight.get();

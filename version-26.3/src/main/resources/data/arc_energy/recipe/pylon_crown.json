@@ -2,15 +2,15 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "ICI",
-    "DOD",
-    "III"
+    "SHS",
+    "HEH",
+    "CSC"
   ],
   "key": {
-    "I": "minecraft:iron_ingot",
-    "C": "minecraft:amethyst_shard",
-    "D": "minecraft:diamond",
-    "O": "arc_energy:coil_core"
+    "S": "arc_energy:arcsteel_ingot",
+    "H": "arc_energy:heliox_alloy_ingot",
+    "E": "minecraft:end_rod",
+    "C": "arc_energy:coil_core"
   },
   "result": {
     "id": "arc_energy:pylon_crown",

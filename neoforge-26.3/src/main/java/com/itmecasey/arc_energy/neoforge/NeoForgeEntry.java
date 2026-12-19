@@ -11,9 +11,14 @@ import net.neoforged.fml.loading.FMLEnvironment;
 public final class NeoForgeEntry {
     public NeoForgeEntry() {
         ArcEnergy.init(net.neoforged.fml.loading.FMLPaths.GAMEDIR.get());
+        // core-bypass: BarelyCoreEvents has no datapack reload/sync event; required for recipe viewer sync
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
+                (net.neoforged.neoforge.event.OnDatapackSyncEvent event) -> event.getRelevantPlayers()
+                        .forEach(com.itmecasey.arc_energy.compat.RecipeSyncPacket::sendTo));
         boolean client = FMLEnvironment.getDist() == Dist.CLIENT;
         if (client) {
             EnergyClient.init();
+            NeoForgeSections.install();
         }
         if (System.getenv("MOD_SELFTEST") != null) {
             dev("SelfTest");

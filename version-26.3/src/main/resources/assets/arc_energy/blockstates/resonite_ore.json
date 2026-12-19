@@ -1,7 +1,1 @@
-{
-  "variants": {
-    "": {
-      "model": "arc_energy:block/resonite_ore"
-    }
-  }
-}
+{"variants":{"":{"model":"arc_energy:block/resonite_ore"}}}

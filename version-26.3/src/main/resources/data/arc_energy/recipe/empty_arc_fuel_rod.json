@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " A ",
+    "AGA",
+    " A "
+  ],
+  "key": {
+    "A": "arc_energy:astrite_steel_ingot",
+    "G": "arc_energy:arc_glass"
+  },
+  "result": {
+    "id": "arc_energy:empty_arc_fuel_rod",
+    "count": 1
+  }
+}

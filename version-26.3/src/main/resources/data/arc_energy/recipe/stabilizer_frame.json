@@ -2,17 +2,17 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "IRI",
-    "RGR",
-    "IRI"
+    "OVO",
+    "VGV",
+    "OVO"
   ],
   "key": {
-    "I": "minecraft:iron_ingot",
-    "R": "arc_energy:resonite_dust",
-    "G": "minecraft:glass"
+    "O": "minecraft:obsidian",
+    "V": "arc_energy:voltite_alloy_ingot",
+    "G": "arc_energy:arc_glass"
   },
   "result": {
     "id": "arc_energy:stabilizer_frame",
-    "count": 2
+    "count": 1
   }
 }

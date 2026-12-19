@@ -74,6 +74,7 @@ dependencies {
     implementation "com.itmecasey:barelycore:${minecraft_version}-neoforge-${barelycore_version}"
     implementation "com.itmecasey:arceffects:${minecraft_version}-neoforge-${arceffects_version}"
     implementation "com.itmecasey:arcdriller:${minecraft_version}-neoforge-${arcdriller_version}"
+    compileOnly 'com.itmecasey:bei-api:26.3-neoforge-2026.11.7'
     compileOnly 'curse.maven:jei-238222:9453343'
     compileOnly 'curse.maven:roughly-enough-items-310111:9090699'
     compileOnly 'me.shedaniel.cloth:basic-math:0.6.1'
@@ -101,6 +102,14 @@ tasks.withType(JavaCompile).configureEach {
 
 tasks.withType(Test).configureEach {
     useJUnitPlatform()
+}
+
+tasks.register('generateMaterials', JavaExec) {
+    group = 'generation'
+    description = 'Generates Arc Energy ore, dust, and crystal assets and data via Barely Core MaterialAssets/MaterialData.'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'com.itmecasey.arc_energy.ArcMaterials'
+    args = [file('../version-26.3/src/main/resources').absolutePath]
 }
 
 var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {

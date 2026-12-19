@@ -13,6 +13,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -69,6 +70,7 @@ public class MachineBlockEntity extends ArcBlockEntity {
         List<ItemStack> inputs = items.subList(0, output);
         if (inputs.stream().anyMatch(ItemStack::isEmpty)) {
             progress = 0;
+            syncLit(false);
             return;
         }
         MachineInput input = new MachineInput(List.copyOf(inputs));
@@ -77,21 +79,25 @@ public class MachineBlockEntity extends ArcBlockEntity {
                 .map(RecipeHolder::value).orElse(null);
         if (recipe == null) {
             progress = 0;
+            syncLit(false);
             return;
         }
         ItemStack result = recipe.assemble(input);
         ItemStack there = items.get(output);
         if (!there.isEmpty() && (!ItemStack.isSameItemSameComponents(there, result) || there.getCount() + result.getCount() > there.getMaxStackSize())) {
+            syncLit(false);
             return;
         }
         needed = Rules.machineTicks(recipe.time(), tier("speed"));
         int cost = Math.max(1, Rules.machineEnergy(recipe.energy(), tier("efficiency")) / needed);
         BarelyCoreBattery store = battery();
         if (store.amount() < cost) {
+            syncLit(false);
             return;
         }
         store.set(store.amount() - cost);
         using = cost;
+        syncLit(true);
         setChanged();
         if (++progress < needed) {
             return;
@@ -104,6 +110,16 @@ public class MachineBlockEntity extends ArcBlockEntity {
             there.grow(result.getCount());
         }
         ScriptEvents.fire("process", worldPosition, BuiltInRegistries.ITEM.getKey(result.getItem()).toString(), result.getCount());
+    }
+
+    private void syncLit(boolean active) {
+        if (level == null || level.isClientSide()) {
+            return;
+        }
+        BlockState state = getBlockState();
+        if (state.hasProperty(ArcBlock.LIT) && state.getValue(ArcBlock.LIT) != active) {
+            level.setBlock(worldPosition, state.setValue(ArcBlock.LIT, active), Block.UPDATE_CLIENTS);
+        }
     }
 
     @Override

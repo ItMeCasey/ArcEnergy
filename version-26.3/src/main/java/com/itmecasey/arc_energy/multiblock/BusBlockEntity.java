@@ -11,6 +11,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 
 public class BusBlockEntity extends BlockEntity {
     private boolean output = true;
+    private int ioRate = Rules.BUS_IO;
     private BarelyCoreBattery battery = make();
 
     public BusBlockEntity(BlockPos pos, BlockState state) {
@@ -18,7 +19,22 @@ public class BusBlockEntity extends BlockEntity {
     }
 
     private BarelyCoreBattery make() {
-        return new BarelyCoreBattery(Rules.BUS_BUFFER, output ? 0 : Rules.BUS_IO, output ? Rules.BUS_IO : 0, this::setChanged);
+        return new BarelyCoreBattery(Math.max(Rules.BUS_BUFFER, ioRate * 2), output ? 0 : ioRate, output ? ioRate : 0, this::setChanged);
+    }
+
+    public int ioRate() {
+        return ioRate;
+    }
+
+    public void setIoRate(int rate) {
+        if (rate <= 0 || rate == ioRate) {
+            return;
+        }
+        int kept = battery.amount();
+        ioRate = rate;
+        battery = make();
+        battery.set(Math.min(kept, battery.capacity()));
+        setChanged();
     }
 
     public BarelyCoreBattery battery() {

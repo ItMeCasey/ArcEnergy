@@ -2,13 +2,13 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "CDC",
-    "DOD",
+    "CSC",
+    "SOS",
     "CBC"
   ],
   "key": {
     "C": "arc_energy:reactor_casing",
-    "D": "minecraft:gold_ingot",
+    "S": "arc_energy:arcsteel_ingot",
     "O": "arc_energy:coil_core",
     "B": "arc_energy:matrix_bus"
   },

@@ -45,4 +45,12 @@ class RulesTest {
         assertEquals(16, Rules.machineTicks(100, 5));
         assertEquals(5000, Rules.machineEnergy(10_000, 5));
     }
+
+    @Test
+    void substation() {
+        assertEquals(1_000_000L, Rules.substationBuffer(0));
+        assertEquals(9_000_000L, Rules.substationBuffer(8));
+        assertEquals(250_000, Rules.substationRate(0));
+        assertEquals(2_250_000, Rules.substationRate(8));
+    }
 }

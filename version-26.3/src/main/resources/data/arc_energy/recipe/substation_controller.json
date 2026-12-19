@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CLC",
+    "SOS",
+    "HBH"
+  ],
+  "key": {
+    "C": "arc_energy:reactor_casing",
+    "L": "minecraft:lightning_rod",
+    "S": "arc_energy:arcsteel_ingot",
+    "O": "arc_energy:coil_core",
+    "H": "arc_energy:heliox_alloy_ingot",
+    "B": "arc_energy:matrix_bus"
+  },
+  "result": {
+    "id": "arc_energy:substation_controller",
+    "count": 1
+  }
+}

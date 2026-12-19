@@ -55,28 +55,40 @@ public final class ArcEnergy {
 
         List<Entry<RecipeType<?>>> recipeTypes = List.of(
                 new Entry<>(ModInfo.ID, "pulverizing", id -> ModContent.PULVERIZING),
-                new Entry<>(ModInfo.ID, "refining", id -> ModContent.REFINING));
+                new Entry<>(ModInfo.ID, "refining", id -> ModContent.REFINING),
+                new Entry<>(ModInfo.ID, "infusing", id -> ModContent.INFUSING));
         BarelyCoreRegistrations.registerAll(Registries.RECIPE_TYPE, recipeTypes);
 
         List<Entry<RecipeSerializer<?>>> serializers = List.of(
                 new Entry<>(ModInfo.ID, "pulverizing", id -> ModContent.PULVERIZING_SERIALIZER),
-                new Entry<>(ModInfo.ID, "refining", id -> ModContent.REFINING_SERIALIZER));
+                new Entry<>(ModInfo.ID, "refining", id -> ModContent.REFINING_SERIALIZER),
+                new Entry<>(ModInfo.ID, "infusing", id -> ModContent.INFUSING_SERIALIZER));
         BarelyCoreRegistrations.registerAll(Registries.RECIPE_SERIALIZER, serializers);
 
         BarelyCoreStorages.exposeEnergy(ModContent::pulverizerType, (entity, side) -> entity.battery());
         BarelyCoreStorages.exposeEnergy(ModContent::refinerType, (entity, side) -> entity.battery());
+        BarelyCoreStorages.exposeEnergy(ModContent::infuserType, (entity, side) -> entity.battery());
         BarelyCoreStorages.exposeEnergy(ModContent::busType, (entity, side) -> entity.battery());
         BarelyCoreStorages.exposeEnergy(ModContent::pylonType, (entity, side) -> entity.battery());
+        BarelyCoreStorages.exposeEnergyStorage(ModContent::substationType, (entity, side) -> entity.substationInput());
         BarelyCoreStorages.exposeItems(ModContent::pulverizerType, (entity, side) -> entity);
         BarelyCoreStorages.exposeItems(ModContent::refinerType, (entity, side) -> entity);
+        BarelyCoreStorages.exposeItems(ModContent::infuserType, (entity, side) -> entity);
         BarelyCoreStorages.exposeItems(ModContent::reactorType, (entity, side) -> entity);
 
         Menus.register();
+        com.itmecasey.arc_energy.multiblock.BlueprintPacket.register();
+        com.itmecasey.arc_energy.compat.RecipeSyncPacket.register();
 
         BarelyCoreTabs.register(ModInfo.ID, "main", Component.translatable("itemGroup.arc_energy"),
                 () -> ModContent.items().get("reactor_controller"), output -> ModContent.items().values().forEach(output::accept));
 
-        BarelyCoreEvents.playerJoin(ArcEnergy::giveBook);
+        BarelyCoreEvents.playerJoin(player -> {
+            ArcEnergy.giveBook(player);
+            if (player instanceof net.minecraft.server.level.ServerPlayer sp) {
+                com.itmecasey.arc_energy.compat.RecipeSyncPacket.sendTo(sp);
+            }
+        });
         BarelyCoreEvents.serverStarted(ArcEnergyApi::attach);
         BarelyCoreEvents.serverStopping(server -> ArcEnergyApi.attach(null));
         if (BarelyCoreMods.isLoaded("modjs")) {

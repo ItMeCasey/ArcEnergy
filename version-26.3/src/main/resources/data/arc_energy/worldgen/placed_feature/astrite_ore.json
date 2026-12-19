@@ -1,27 +1,27 @@
 {
-  "feature": "arc_energy:astrite_ore",
   "placement": [
     {
-      "type": "minecraft:count",
-      "count": 8
+      "count": 8,
+      "type": "minecraft:count"
     },
     {
       "type": "minecraft:in_square"
     },
     {
-      "type": "minecraft:height_range",
       "height": {
+        "max_inclusive": {
+          "absolute": 16
+        },
         "type": "minecraft:uniform",
         "min_inclusive": {
           "absolute": -64
-        },
-        "max_inclusive": {
-          "absolute": 16
         }
-      }
+      },
+      "type": "minecraft:height_range"
     },
     {
       "type": "minecraft:biome"
     }
-  ]
+  ],
+  "feature": "arc_energy:astrite_ore"
 }

@@ -4,6 +4,7 @@ import com.itmecasey.arc_energy.Config;
 import com.itmecasey.arc_energy.ModContent;
 import com.itmecasey.arc_energy.Names;
 import com.itmecasey.arc_energy.Rules;
+import com.itmecasey.arc_energy.machine.InfuserBlockEntity;
 import com.itmecasey.arc_energy.machine.MachineBlockEntity;
 import com.itmecasey.arc_energy.multiblock.BusBlockEntity;
 import com.itmecasey.arc_energy.multiblock.ControllerBlockEntity;
@@ -105,6 +106,8 @@ public final class SelfTest {
             machines(level);
             reactor(level);
             capacitor(level);
+            substation(level);
+            blueprint(level);
             pylon(level);
             scripting(level);
         } catch (Throwable t) {
@@ -127,13 +130,14 @@ public final class SelfTest {
         for (String name : Names.ITEMS) {
             check("item " + name + " is registered", net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(ModContent.id(name)));
         }
-        String[] recipes = {"arc_pulverizer", "resonance_refiner", "reactor_casing", "arc_glass", "coil_core", "stabilizer_frame", "matrix_bus",
-                "reactor_controller", "capacitor_controller", "pylon_base", "pylon_mast", "pylon_crown", "pylon_linker", "guide_book",
-                "astrite_dust_from_ore", "resonite_dust_from_ore", "astrite_dust_from_slag", "charged_arc_fuel_rod", "resonite_dust_from_slag"};
+        String[] recipes = {"arc_pulverizer", "resonance_refiner", "arc_infuser", "empty_arc_fuel_rod", "reactor_casing", "arc_glass", "coil_core", "stabilizer_frame", "matrix_bus",
+                "reactor_controller", "capacitor_controller", "substation_controller", "pylon_base", "pylon_mast", "pylon_crown", "pylon_linker", "guide_book",
+                "astrite_dust_from_ore", "resonite_dust_from_ore", "astrite_dust_from_slag", "charged_arc_fuel_rod", "resonite_dust_from_slag",
+                "astrite_steel_ingot", "resonite_alloy_ingot", "voltite_alloy_ingot", "heliox_alloy_ingot", "arcsteel_ingot", "arc_glass_infused"};
         for (String recipe : recipes) {
             check("recipe " + recipe, server.getRecipeManager().byKey(ResourceKey.create(Registries.RECIPE, ModContent.id(recipe))).isPresent());
         }
-        check("config defaults", Config.maxSize.get() == 64 && Config.minSize.get() == 3 && Config.overheat.get() == Config.Overheat.SHUTDOWN);
+        check("config defaults", Config.maxSize.get() == 64 && Config.minSize.get() == 5 && Config.overheat.get() == Config.Overheat.SHUTDOWN);
     }
 
     private static MachineBlockEntity machine(ServerLevel level, BlockPos pos, String name) {
@@ -155,6 +159,66 @@ public final class SelfTest {
         check("pulverizer used the ore", pulverizer.getItem(0).getCount() == 1);
         check("pulverizer used energy", pulverizer.energy() < 1_000_000);
 
+        MachineBlockEntity deepPulv = machine(level, at.east(12), "arc_pulverizer");
+        deepPulv.setItem(0, stack("deepslate_astrite_ore", 1));
+        deepPulv.battery().insert(1_000_000, false);
+        for (int i = 0; i < 100; i++) {
+            deepPulv.serverTick();
+        }
+        check("pulverizing deepslate astrite ore via c:ores tag makes 2 astrite dust",
+                deepPulv.getItem(1).is(ModContent.items().get("astrite_dust")) && deepPulv.getItem(1).getCount() == 2);
+
+        // Arc Infuser: 1 astrite_dust -> 400 mB -> infuses 2 iron ingots (200 mB each) into 2 astrite_steel_ingot
+        BlockPos infPos = at.east(14);
+        level.setBlock(infPos, block("arc_infuser").defaultBlockState(), 3);
+        InfuserBlockEntity infuser = (InfuserBlockEntity) level.getBlockEntity(infPos);
+        infuser.setItem(0, stack("astrite_dust", 1));
+        infuser.setItem(1, new ItemStack(net.minecraft.world.item.Items.IRON_INGOT, 2));
+        infuser.battery().set(1_000_000);
+        for (int i = 0; i < 210; i++) {
+            infuser.serverTick();
+        }
+        check("infuser blends 1 astrite dust into 2 astrite steel ingots",
+                infuser.getItem(2).is(ModContent.items().get("astrite_steel_ingot"))
+                        && infuser.getItem(2).getCount() == 2
+                        && infuser.infuseAmount() == 0);
+
+        // Arcsteel from 400 mB Depleted Resonance Slag + 1 Netherite Ingot
+        infuser.setItem(2, ItemStack.EMPTY);
+        infuser.setItem(0, stack("depleted_resonance_slag", 1));
+        infuser.setItem(1, new ItemStack(net.minecraft.world.item.Items.NETHERITE_INGOT, 1));
+        for (int i = 0; i < 210; i++) {
+            infuser.serverTick();
+        }
+        check("infuser turns slag + netherite ingot into arcsteel ingot",
+                infuser.getItem(2).is(ModContent.items().get("arcsteel_ingot")) && infuser.infuseAmount() == 0);
+        infuser.setItem(0, stack("astrite_dust", 1));
+        infuser.serverTick();
+        check("infuser loads 400 mB astrite before dump", infuser.infuseAmount() == 400);
+        infuser.dumpInfusion();
+        check("dumpInfusion clears internal infusion buffer", infuser.infuseAmount() == 0);
+
+        // Scripting API checks (ModJS/KubeJS optional dependency safety)
+        var api = new com.itmecasey.arc_energy.script.ArcEnergyApi("SELFTEST");
+        check("script API exposes all 3 event names", api.events().equals(java.util.List.of("form", "link", "process")));
+        check("script API config min_size matches", Integer.valueOf(5).equals(api.config("min_size")));
+        check("script API lists 5 infusions", api.infusions().size() == 5);
+        check("script API lists 3 pulverizing recipes", api.recipes("pulverizing").size() == 3);
+        check("script API lists 2 refining recipes", api.recipes("refining").size() == 2);
+        check("script API lists 6 infusing recipes", api.recipes("infusing").size() == 6);
+        var infRead = api.read(level.dimension().identifier().toString(), infPos.getX(), infPos.getY(), infPos.getZ());
+        check("script API read returns infuser fields",
+                infRead != null && "arc_infuser".equals(infRead.get("kind")) && infRead.containsKey("infusion") && infRead.containsKey("infusionCapacity"));
+        int[] fired = {0};
+        check("script API registers process listener", api.on("process", e -> fired[0]++));
+        check("script API rejects unknown event", !api.on("nope", e -> {}));
+        com.itmecasey.arc_energy.script.ScriptEvents.fire("process", infPos, "arc_energy:arcsteel_ingot", 1);
+        check("script API listener fires", fired[0] == 1);
+        api.clearListeners();
+        com.itmecasey.arc_energy.script.ScriptEvents.fire("process", infPos, "arc_energy:arcsteel_ingot", 1);
+        check("script API clearListeners removes listener", fired[0] == 1);
+        check("ModJsBridge install safely returns false without ModJS", !com.itmecasey.arc_energy.script.ModJsBridge.install());
+
         MachineBlockEntity fast = machine(level, at.east(2), "arc_pulverizer");
         fast.setItem(2, new ItemStack(Augments.chip("speed"), 5));
         fast.setItem(0, stack("resonite_ore", 1));
@@ -172,9 +236,9 @@ public final class SelfTest {
 
         MachineBlockEntity refiner = machine(level, at.east(6), "resonance_refiner");
         refiner.setItem(0, stack("resonite_dust", 1));
-        refiner.setItem(1, stack("astrite_dust", 1));
-        refiner.battery().insert(1_000_000, false);
-        for (int i = 0; i < 200; i++) {
+        refiner.setItem(1, stack("empty_arc_fuel_rod", 1));
+        refiner.battery().set(1_000_000);
+        for (int i = 0; i < 250; i++) {
             refiner.serverTick();
         }
         check("refiner makes a fuel rod from either order", refiner.getItem(2).is(ModContent.items().get("charged_arc_fuel_rod")));
@@ -218,6 +282,22 @@ public final class SelfTest {
         check("the box is measured", reactor.min().equals(min) && reactor.max().equals(min.offset(4, 4, 4)));
         check("the parts switch to formed", level.getBlockState(min).getValue(PartBlock.FORMED)
                 && level.getBlockState(min.offset(2, 2, 2)).getValue(PartBlock.FORMED));
+        BlockPos coilPos = min.offset(2, 2, 2);
+        BlockState coilState = level.getBlockState(coilPos);
+        check("formed coil core lets light and glow pass through",
+                !coilState.isCollisionShapeFullBlock(level, coilPos) && coilState.getLightDampening() == 0);
+        BlockPos framePos = min.offset(1, 2, 2);
+        BlockState frameState = level.getBlockState(framePos);
+        check("formed stabilizer frame lets light and glow pass through",
+                !frameState.isCollisionShapeFullBlock(level, framePos) && frameState.getLightDampening() == 0);
+        BlockPos glassPos = min.offset(3, 2, 0);
+        BlockState glassState = level.getBlockState(glassPos);
+        check("formed arc glass blocks movement without glow boxing",
+                !glassState.isCollisionShapeFullBlock(level, glassPos)
+                        && !glassState.getCollisionShape(level, glassPos).isEmpty()
+                        && glassState.getLightDampening() == 0);
+        check("formed casing remains full block for wall glow",
+                level.getBlockState(min).isCollisionShapeFullBlock(level, min));
         check("the bus is found", reactor.buses().size() == 1);
         check("the window of the glass is found", reactor.windows()[0 * 4 + 2] > reactor.windows()[0 * 4] || reactor.windows()[2 * 4] >= 0
                 || java.util.Arrays.stream(reactor.windows()).anyMatch(v -> v >= 0));
@@ -264,12 +344,22 @@ public final class SelfTest {
         BlockPos small = new BlockPos(0, 100, 20);
         ControllerBlockEntity tiny = box(level, small, 4, 4, 4, "reactor_controller");
         tiny.scanNow();
-        check("a 4x4x4 box without room for a coil column is checked", tiny.formed() || tiny.status() != ControllerBlockEntity.OK);
+        check("a 4x4x4 box smaller than 5 is refused", !tiny.formed() && tiny.status() == ControllerBlockEntity.BAD_SIZE);
+
+        BlockPos evenW = new BlockPos(0, 100, 30);
+        ControllerBlockEntity even = box(level, evenW, 6, 5, 5, "reactor_controller");
+        even.scanNow();
+        check("an even-width 6x5x5 box is refused", !even.formed() && even.status() == ControllerBlockEntity.BAD_SIZE);
+
+        BlockPos tallEvenH = new BlockPos(20, 100, 30);
+        ControllerBlockEntity tall = box(level, tallEvenH, 5, 6, 5, "reactor_controller");
+        tall.scanNow();
+        check("a 5x6x5 box with odd width and depth forms", tall.formed() && tall.status() == ControllerBlockEntity.OK);
 
         BlockPos flat = new BlockPos(0, 100, 40);
         ControllerBlockEntity two = box(level, flat, 5, 2, 5, "reactor_controller");
         two.scanNow();
-        check("a box thinner than 3 is refused", !two.formed() && two.status() == ControllerBlockEntity.BAD_SIZE);
+        check("a box thinner than 5 is refused", !two.formed() && two.status() == ControllerBlockEntity.BAD_SIZE);
     }
 
     private static void capacitor(ServerLevel level) {
@@ -289,6 +379,97 @@ public final class SelfTest {
         bus.setOutput(true);
         capacitor.serverTick();
         check("an output bus gives it back", bus.battery().amount() > 0 && capacitor.energy() < 1_000_000);
+    }
+
+    private static ControllerBlockEntity buildSubstation(ServerLevel level, BlockPos min, int size, boolean fillCoils) {
+        for (int x = 0; x < size; x++) {
+            for (int y = 0; y < size; y++) {
+                for (int z = 0; z < size; z++) {
+                    boolean shell = x == 0 || y == 0 || z == 0 || x == size - 1 || y == size - 1 || z == size - 1;
+                    BlockPos pos = min.offset(x, y, z);
+                    level.setBlock(pos, shell ? block("reactor_casing").defaultBlockState()
+                            : (fillCoils ? block("coil_core").defaultBlockState() : Blocks.AIR.defaultBlockState()), 3);
+                }
+            }
+        }
+        BlockPos ctrlPos = min;
+        BlockPos busPos = min.offset(size - 1, 0, 0);
+        level.setBlock(ctrlPos, block("substation_controller").defaultBlockState(), 3);
+        level.setBlock(busPos, block("matrix_bus").defaultBlockState(), 3);
+        ControllerBlockEntity sub = (ControllerBlockEntity) level.getBlockEntity(ctrlPos);
+        sub.scanNow();
+        return sub;
+    }
+
+    private static void substation(ServerLevel level) {
+        ControllerBlockEntity s2 = buildSubstation(level, new BlockPos(0, 100, 60), 2, false);
+        check("a 2x2x2 substation forms with 0 coils", s2.formed() && s2.capacity() == Rules.substationBuffer(0));
+
+        ControllerBlockEntity s3 = buildSubstation(level, new BlockPos(6, 100, 60), 3, true);
+        check("a 3x3x3 substation forms with 1 coil", s3.formed() && s3.capacity() == Rules.substationBuffer(1));
+
+        ControllerBlockEntity s4 = buildSubstation(level, new BlockPos(12, 100, 60), 4, true);
+        check("a 4x4x4 substation forms with 8 coils", s4.formed() && s4.capacity() == Rules.substationBuffer(8));
+
+        ControllerBlockEntity s5 = buildSubstation(level, new BlockPos(20, 100, 60), 5, true);
+        check("a 5x5x5 substation is refused", !s5.formed() && s5.status() == ControllerBlockEntity.BAD_SIZE);
+
+        // End-to-end: Pylon -> casing block lookup -> Substation -> Matrix Bus -> adjacent BatteryEntity
+        s3.serverTick(); // registers in LOADED
+        ControllerBlockEntity found = ControllerBlockEntity.substationAt(level, new BlockPos(6, 102, 62));
+        check("substationAt finds controller from any shell block", found == s3);
+        BatteryEntity outBat = target(level, new BlockPos(9, 100, 60)); // adjacent to bus at (8, 100, 60)
+        PylonBlockEntity feed = pylon(level, new BlockPos(1, 100, 61), 2);
+        check("pylon links to substation", feed.toggle(found.getBlockPos()) == 0);
+        feed.battery().set(1_000_000);
+        for (int i = 0; i < 20; i++) {
+            feed.serverTick();
+            s3.serverTick();
+        }
+        check("power flows pylon -> substation -> bus -> battery", outBat.store.amount() > 0);
+    }
+
+    private static void blueprint(ServerLevel level) {
+        // Placed on solid block -> yOffset == 0
+        BlockPos base = new BlockPos(-10, 100, 60);
+        level.setBlock(base.below(), Blocks.STONE.defaultBlockState(), 3);
+        level.setBlock(base, block("reactor_controller").defaultBlockState(), 3);
+        ControllerBlockEntity onGround = (ControllerBlockEntity) level.getBlockEntity(base);
+        onGround.onPlaced(level, base);
+        check("reactor controller on solid ground uses yOffset 0", onGround.guideYOffset() == 0 && onGround.guideEnabled());
+
+        // Placed on casing -> yOffset == 1
+        BlockPos aboveCasing = new BlockPos(-16, 101, 60);
+        level.setBlock(aboveCasing.below(), block("reactor_casing").defaultBlockState(), 3);
+        level.setBlock(aboveCasing, block("reactor_controller").defaultBlockState(), 3);
+        ControllerBlockEntity raised = (ControllerBlockEntity) level.getBlockEntity(aboveCasing);
+        raised.onPlaced(level, aboveCasing);
+        check("reactor controller on casing uses yOffset 1", raised.guideYOffset() == 1);
+
+        // Substation controller -> always yOffset == 0
+        BlockPos subPos = new BlockPos(-22, 101, 60);
+        level.setBlock(subPos.below(), block("reactor_casing").defaultBlockState(), 3);
+        level.setBlock(subPos, block("substation_controller").defaultBlockState(), 3);
+        ControllerBlockEntity sub = (ControllerBlockEntity) level.getBlockEntity(subPos);
+        sub.onPlaced(level, subPos);
+        check("substation controller always uses yOffset 0", sub.guideYOffset() == 0);
+
+        // Breaking a formed multiblock keeps its exact repair snapshot and enables repair ghosts
+        ControllerBlockEntity s3 = buildSubstation(level, new BlockPos(-30, 100, 60), 3, true);
+        check("repair test substation forms", s3.formed());
+        s3.serverTick(); // register in LOADED
+        BlockPos breakAt = new BlockPos(-30, 102, 60);
+        level.setBlock(breakAt, Blocks.AIR.defaultBlockState(), 3);
+        check("breaking a block unforms and keeps repair snapshot",
+                !s3.formed() && s3.hasRepairSnapshot() && s3.guideEnabled()
+                        && s3.activePlan().minX() == -30 && s3.activePlan().w() == 3);
+
+        // Re-placing the broken block triggers fast rescan and re-forms
+        level.setBlock(breakAt, block("reactor_casing").defaultBlockState(), 3);
+        for (int i = 0; i < 6; i++) {
+            s3.serverTick();
+        }
+        check("replacing the broken block re-forms the multiblock", s3.formed());
     }
 
     private static PylonBlockEntity pylon(ServerLevel level, BlockPos base, int masts) {
@@ -353,6 +534,33 @@ public final class SelfTest {
         pylon.serverTick();
         fresh.serverTick();
         check("a minimum pylon (1 mast) works", t.store.amount() > 0);
+
+        PylonBlockEntity pA = pylon(level, new BlockPos(90, 100, 0), 3);
+        PylonBlockEntity pB = pylon(level, new BlockPos(98, 100, 0), 8);
+        check("two pylons link across heights", pA.toggle(pB.getBlockPos()) == 0);
+        pB.battery().set(1_000_000);
+        for (int i = 0; i < 20; i++) {
+            pA.serverTick();
+            pB.serverTick();
+        }
+        check("pylon link transfers power in reverse direction", pA.energy() > 0);
+        check("either pylon can unlink a pylon pair", pB.toggle(pA.getBlockPos()) == 1 && pA.links().isEmpty());
+
+        BlockPos busPos = new BlockPos(106, 100, 0);
+        level.setBlock(busPos, block("matrix_bus").defaultBlockState(), 3);
+        BusBlockEntity outBus = (BusBlockEntity) level.getBlockEntity(busPos);
+        outBus.setOutput(true);
+        outBus.battery().set(500_000);
+        PylonBlockEntity pC = pylon(level, new BlockPos(112, 100, 0), 2);
+        check("pylon links to an output bus", pC.toggle(busPos) == 0);
+        for (int i = 0; i < 20; i++) {
+            pC.serverTick();
+        }
+        check("pylon pulls FE from a linked output bus", pC.energy() > 0);
+
+        PylonBlockEntity t1 = pylon(level, new BlockPos(90, 100, 20), 12);
+        PylonBlockEntity t2 = pylon(level, new BlockPos(100, 100, 20), 12);
+        check("tall pylons measure range crown to crown", t1.toggle(t2.getBlockPos()) == 0);
     }
 
     private static void scripting(ServerLevel level) {

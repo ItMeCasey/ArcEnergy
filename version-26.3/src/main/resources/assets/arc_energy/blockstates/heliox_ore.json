@@ -1,7 +1,1 @@
-{
-  "variants": {
-    "": {
-      "model": "arc_energy:block/heliox_ore"
-    }
-  }
-}
+{"variants":{"":{"model":"arc_energy:block/heliox_ore"}}}

@@ -4,8 +4,15 @@
   "curseforge": {
     "project_id": 0,
     "requires": [
-      "barely-core"
-    ]
+      "barely-core",
+      "arceffects",
+      "arcdriller"
+    ],
+    "requires_by_loader": {
+      "fabric": [
+        "fabric-api"
+      ]
+    }
   },
   "selftest": {
     "task": "runServer",

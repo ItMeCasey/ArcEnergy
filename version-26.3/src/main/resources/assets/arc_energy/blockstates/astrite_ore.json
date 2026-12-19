@@ -1,7 +1,1 @@
-{
-  "variants": {
-    "": {
-      "model": "arc_energy:block/astrite_ore"
-    }
-  }
-}
+{"variants":{"":{"model":"arc_energy:block/astrite_ore"}}}

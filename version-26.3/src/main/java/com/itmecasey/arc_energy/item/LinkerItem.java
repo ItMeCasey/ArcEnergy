@@ -1,6 +1,7 @@
 package com.itmecasey.arc_energy.item;
 
 import com.itmecasey.arc_energy.ModContent;
+import com.itmecasey.arc_energy.multiblock.ControllerBlockEntity;
 import com.itmecasey.arc_energy.pylon.PylonBlock;
 import com.itmecasey.arc_energy.pylon.PylonBlockEntity;
 import net.minecraft.core.BlockPos;
@@ -36,7 +37,8 @@ public class LinkerItem extends Item {
         ItemStack stack = context.getItemInHand();
         BlockPos clicked = context.getClickedPos();
         PylonBlockEntity pylon = PylonBlock.baseOf(level, clicked);
-        BlockPos target = pylon != null ? pylon.getBlockPos() : clicked;
+        ControllerBlockEntity substation = pylon == null ? ControllerBlockEntity.substationAt(level, clicked) : null;
+        BlockPos target = pylon != null ? pylon.getBlockPos() : substation != null ? substation.getBlockPos() : clicked;
         GlobalPos from = stack.get(ModContent.FROM);
         PylonBlockEntity source = from != null && from.dimension().equals(level.dimension())
                 && level.getBlockEntity(from.pos()) instanceof PylonBlockEntity found ? found : null;

@@ -5,21 +5,17 @@
   "targets": [
     {
       "target": {
-        "predicate_type": "minecraft:tag_match",
-        "tag": "minecraft:stone_ore_replaceables"
+        "tag": "minecraft:stone_ore_replaceables",
+        "predicate_type": "minecraft:tag_match"
       },
-      "state": {
-        "id": "arc_energy:voltite_ore"
-      }
+      "state": "arc_energy:voltite_ore"
     },
     {
       "target": {
-        "predicate_type": "minecraft:tag_match",
-        "tag": "minecraft:deepslate_ore_replaceables"
+        "tag": "minecraft:deepslate_ore_replaceables",
+        "predicate_type": "minecraft:tag_match"
       },
-      "state": {
-        "id": "arc_energy:voltite_ore"
-      }
+      "state": "arc_energy:deepslate_voltite_ore"
     }
   ]
 }

@@ -21,13 +21,13 @@ import net.minecraft.world.item.ItemStack;
 
 /** The guide book: chapters down the left, pages with text and recipes on the right. */
 public class GuideScreen extends CoreContainerScreen<GuideMenu> {
-    private static final int WIDTH = 336;
-    private static final int HEIGHT = 228;
-    private static final int SIDE = 98;
+    private static final int WIDTH = 356;
+    private static final int HEIGHT = 242;
+    private static final int SIDE = 108;
     private static final int ACCENT = 0xFF2EC4D6;
-    static final int RECIPE_Y = 54;
-    static final int BODY_X = SIDE + 10;
-    static final int BODY_WIDTH = WIDTH - BODY_X - 10;
+    static final int RECIPE_Y = 62;
+    static final int BODY_X = SIDE + 14;
+    static final int BODY_WIDTH = WIDTH - BODY_X - 14;
 
     /** A page: its text is {@code book.arc_energy.<chapter>.<n>}, or a recipe. */
     record Page(String key, Recipe recipe) {
@@ -42,7 +42,7 @@ public class GuideScreen extends CoreContainerScreen<GuideMenu> {
 
     private static final String[][] CHAPTERS = {
             {"start", "astrite_ore", "2"}, {"fuel", "charged_arc_fuel_rod", "4"}, {"reactor", "reactor_controller", "5"},
-            {"capacitor", "capacitor_controller", "2"}, {"pylon", "pylon_crown", "4"}, {"recipes", "guide_book", "0"}};
+            {"capacitor", "capacitor_controller", "2"}, {"pylon", "pylon_crown", "4"}, {"substation", "substation_controller", "2"}, {"recipes", "guide_book", "0"}};
 
     private List<Chapter> chapters;
     private int chapter;
@@ -76,26 +76,29 @@ public class GuideScreen extends CoreContainerScreen<GuideMenu> {
     }
 
     private static List<Chapter> book() {
-        String i = "minecraft:iron_ingot", c = "minecraft:copper_ingot", r = "minecraft:redstone", g = "minecraft:gold_ingot";
-        String d = "minecraft:diamond", gl = "minecraft:glass", rb = "minecraft:redstone_block", a = "minecraft:amethyst_shard";
-        String ad = "astrite_dust", rd = "resonite_dust";
+        String o = "minecraft:obsidian", d = "minecraft:diamond", gl = "minecraft:glass", rb = "minecraft:redstone_block";
+        String ad = "astrite_dust", as = "astrite_steel_ingot", ra = "resonite_alloy_ingot", va = "voltite_alloy_ingot";
+        String ha = "heliox_alloy_ingot", arc = "arcsteel_ingot", cb = "minecraft:copper_block", bf = "minecraft:blast_furnace";
         List<Chapter> out = new ArrayList<>();
         for (String[] chapter : CHAPTERS) {
             List<Page> pages = new ArrayList<>();
             if (chapter[0].equals("recipes")) {
-                pages.add(recipe("arc_pulverizer", i, "minecraft:piston", i, c, "minecraft:furnace", c, i, i, i));
-                pages.add(recipe("resonance_refiner", i, gl, i, r, "minecraft:blast_furnace", ad, i, i, i));
-                pages.add(recipe("reactor_casing", i, i, i, i, c, i, i, i, i));
-                pages.add(recipe("arc_glass", i, gl, i, gl, gl, gl, i, gl, i));
-                pages.add(recipe("coil_core", c, r, c, r, ad, r, c, r, c));
-                pages.add(recipe("stabilizer_frame", i, rd, i, rd, gl, rd, i, rd, i));
-                pages.add(recipe("matrix_bus", i, c, i, c, rb, c, i, c, i));
-                pages.add(recipe("reactor_controller", "reactor_casing", d, "reactor_casing", d, "coil_core", d, "reactor_casing", "matrix_bus", "reactor_casing"));
-                pages.add(recipe("capacitor_controller", "reactor_casing", g, "reactor_casing", g, "coil_core", g, "reactor_casing", "matrix_bus", "reactor_casing"));
-                pages.add(recipe("pylon_base", i, c, i, c, "matrix_bus", c, i, i, i));
-                pages.add(recipe("pylon_mast", i, c, i, i, c, i, i, c, i));
-                pages.add(recipe("pylon_crown", i, a, i, d, "coil_core", d, i, i, i));
-                pages.add(recipe("pylon_linker", "", "", rd, "", c, "", i, "", ""));
+                pages.add(recipe("arc_pulverizer", o, d, o, "minecraft:piston", bf, "minecraft:piston", o, rb, o));
+                pages.add(recipe("arc_infuser", o, cb, o, "minecraft:blaze_rod", bf, ad, o, d, o));
+                pages.add(recipe("resonance_refiner", as, "arc_glass", as, "minecraft:ender_eye", bf, ra, o, d, o));
+                pages.add(recipe("empty_arc_fuel_rod", "", as, "", as, "arc_glass", as, "", as, ""));
+                pages.add(recipe("reactor_casing", o, as, o, as, "minecraft:iron_block", as, o, as, o));
+                pages.add(recipe("arc_glass", as, gl, as, gl, d, gl, as, gl, as));
+                pages.add(recipe("coil_core", ra, rb, ra, rb, cb, rb, ra, rb, ra));
+                pages.add(recipe("stabilizer_frame", o, va, o, va, "arc_glass", va, o, va, o));
+                pages.add(recipe("matrix_bus", as, va, as, ra, rb, ra, as, va, as));
+                pages.add(recipe("reactor_controller", "reactor_casing", ha, "reactor_casing", ha, "minecraft:nether_star", ha, "reactor_casing", "matrix_bus", "reactor_casing"));
+                pages.add(recipe("capacitor_controller", "reactor_casing", arc, "reactor_casing", arc, "coil_core", arc, "reactor_casing", "matrix_bus", "reactor_casing"));
+                pages.add(recipe("substation_controller", "reactor_casing", "minecraft:lightning_rod", "reactor_casing", arc, "coil_core", arc, ha, "matrix_bus", ha));
+                pages.add(recipe("pylon_base", arc, ra, arc, ra, "matrix_bus", ra, arc, arc, arc));
+                pages.add(recipe("pylon_mast", as, ra, as, as, ra, as, as, ra, as));
+                pages.add(recipe("pylon_crown", arc, ha, arc, ha, "minecraft:end_rod", ha, "coil_core", arc, "coil_core"));
+                pages.add(recipe("pylon_linker", "", "", ha, "", ra, "", as, "", ""));
                 pages.add(recipe("guide_book", "minecraft:book", ad, "", "", "", "", "", "", ""));
             } else {
                 for (int n = 0; n < Integer.parseInt(chapter[2]); n++) {
@@ -116,7 +119,7 @@ public class GuideScreen extends CoreContainerScreen<GuideMenu> {
         int y = panelTop();
         for (int n = 0; n < chapters.size(); n++) {
             int index = n;
-            addRenderableWidget(new TextButton(x + 27, y + 30 + n * 22, SIDE - 32,
+            addRenderableWidget(new TextButton(x + 28, y + 30 + n * 24, SIDE - 34,
                     Component.translatable("book.arc_energy.chapter." + chapters.get(n).key()), () -> open(index)));
         }
         previous = addRenderableWidget(GlyphButton.plain(x + BODY_X, y + HEIGHT - 21, 16, Glyph.CHEVRON_LEFT, () -> false, () -> turn(-1),
@@ -171,25 +174,25 @@ public class GuideScreen extends CoreContainerScreen<GuideMenu> {
         int color = canvas.color(Color.TEXT);
         canvas.fill(x + SIDE, y + 8, x + SIDE + 1, y + HEIGHT - 8, 0x40808080);
         for (int n = 0; n < chapters.size(); n++) {
-            canvas.fakeItem(chapters.get(n).icon(), x + 7, y + 28 + n * 22);
+            canvas.fakeItem(chapters.get(n).icon(), x + 8, y + 28 + n * 24);
             if (n == chapter) {
-                canvas.fill(x + 3, y + 28 + n * 22, x + 5, y + 44 + n * 22, ACCENT);
+                canvas.fill(x + 4, y + 28 + n * 24, x + 6, y + 44 + n * 24, ACCENT);
             }
         }
         Chapter current = chapters.get(chapter);
         Page shown = current.pages().get(page);
         int bx = x + BODY_X;
-        int by = y + 30;
+        int by = y + 38;
         Component heading = shown.recipe() == null ? Component.translatable("book.arc_energy." + shown.key() + ".title")
                 : stack(shown.recipe().result()).getHoverName();
-        canvas.text(heading, bx, y + 14, color);
-        canvas.fill(bx, y + 25, x + WIDTH - 10, y + 26, ACCENT);
+        canvas.text(heading, bx, y + 20, color);
+        canvas.fill(bx, y + 31, x + WIDTH - 14, y + 32, ACCENT);
         if (shown.recipe() != null) {
             recipe(canvas, bx, y + RECIPE_Y);
         } else {
             for (FormattedCharSequence line : canvas.font().split(Component.translatable("book.arc_energy." + shown.key()), BODY_WIDTH)) {
                 canvas.raw().text(canvas.font(), line, bx, by, color, false);
-                by += 10;
+                by += 12;
             }
         }
         Component count = Component.literal((page + 1) + " / " + current.pages().size());

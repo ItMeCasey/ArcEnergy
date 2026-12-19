@@ -1,5 +1,6 @@
 {
   "menus": [
-    { "match": "arc_energy:*", "show": ["player"] }
+    { "match": "arc_energy:*", "show": ["player"] },
+    { "match": "com.itmecasey.arc_energy.client.GuideMenu", "show": [] }
   ]
 }

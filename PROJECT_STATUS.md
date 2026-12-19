@@ -1,6 +1,6 @@
 # Project Status
 <!-- status-format: 1 -->
-Updated: 2026-12-17
+Updated: 2026-12-19
 Summary: Near-endgame multiblock reactors, capacitor banks and lightning pylons for the Arc series.
 Spend: none
 
@@ -8,8 +8,8 @@ Spend: none
 - [x] Repository, pinned scaffold and Command Center entry (w:1)
 
 ## First iteration
-- [ ] Feature code (w:5)
-- [ ] Unit tests and headless self test pass locally (w:2)
+- [x] Feature code (w:5)
+- [x] Unit tests and headless self test pass locally (w:2)
 - [ ] Casey has played it and approved it (w:1)
 
 ## Branding and listing
@@ -20,6 +20,6 @@ Spend: none
 
 ## Testing and release
 - [ ] Shared CI installed and green (w:1)
-- [ ] Recipe viewer and in-world info integrations (w:3)
-- [ ] ModJS global and KubeJS support (w:3)
+- [x] Recipe viewer and in-world info integrations (w:3)
+- [x] ModJS global and KubeJS support (w:3)
 - [ ] First beta on CurseForge (w:1)
