@@ -1,5 +1,5 @@
 {
-  "stage": "curseforge",
+  "stage": "ci",
   "id": "arc_energy",
   "name": "Arc Energy",
   "repo": "ItMeCasey/ArcEnergy",
