@@ -4,18 +4,29 @@
   "version": "${version}",
   "name": "${mod_name}",
   "description": "${mod_description}",
-  "authors": ["${mod_authors}"],
+  "authors": [
+    "${mod_authors}"
+  ],
   "license": "${mod_license}",
+  "icon": "arc_energy_logo.png",
   "contact": {
     "homepage": "https://itmecasey.com/wiki/arc_energy/",
     "sources": "https://github.com/ItMeCasey/ArcEnergy"
   },
   "environment": "*",
   "entrypoints": {
-    "main": ["com.itmecasey.arc_energy.fabric.FabricEntry"],
-    "client": ["com.itmecasey.arc_energy.fabric.FabricClientEntry"],
-    "jei_mod_plugin": ["com.itmecasey.arc_energy.compat.jei.ArcJeiPlugin"],
-    "rei_client": ["com.itmecasey.arc_energy.compat.rei.ArcReiPlugin"]
+    "main": [
+      "com.itmecasey.arc_energy.fabric.FabricEntry"
+    ],
+    "client": [
+      "com.itmecasey.arc_energy.fabric.FabricClientEntry"
+    ],
+    "jei_mod_plugin": [
+      "com.itmecasey.arc_energy.compat.jei.ArcJeiPlugin"
+    ],
+    "rei_client": [
+      "com.itmecasey.arc_energy.compat.rei.ArcReiPlugin"
+    ]
   },
   "depends": {
     "fabricloader": ">=0.20.1",
