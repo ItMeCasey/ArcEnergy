@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "arc_energy:block/stabilizer_frame"
+  }
+}

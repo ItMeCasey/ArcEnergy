@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "arc_energy:deepslate_astrite_ore"
+        }
+      ],
+      "rolls": 1
+    }
+  ]
+}

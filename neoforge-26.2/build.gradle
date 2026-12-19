@@ -1,0 +1,130 @@
+// Every plugin and library version here is exact. No ranges, no snapshots; a new plugin version is mirrored to our Maven first.
+plugins {
+    id 'java-library'
+    id 'idea'
+    id 'net.neoforged.moddev' version '2.0.150'
+}
+
+version = mod_version
+group = mod_group
+
+base {
+    archivesName = "${mod_id}-neoforge-mc${minecraft_version}"
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+sourceSets {
+    main {
+        java.srcDir '../common/src/main/java'
+        java.srcDir '../version-26.2/src/main/java'
+        java.srcDir '../version-26.2/src/bei/java'
+        java.srcDir '../version-26.2/src/jei/java'
+        java.srcDir '../version-26.2/src/rei/java'
+        java.srcDir '../version-26.2/src/reiforge/java'
+        resources.srcDir '../common/src/main/resources'
+        resources.srcDir '../version-26.2/src/main/resources'
+        // The headless self test only exists with -PdevTools; release jars never contain it.
+        if (project.hasProperty('devTools')) {
+            java.srcDir 'src/dev/java'
+        }
+    }
+    test {
+        java.srcDir '../common/src/test/java'
+    }
+}
+
+neoForge {
+    version = neo_version
+    runs {
+        configureEach {
+            gameDirectory = layout.projectDirectory.dir('run')
+        }
+        client {
+            client()
+        }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+    }
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+    }
+}
+
+repositories {
+    def imcUser = System.getenv('IMC_MAVEN_USER') ?: project.findProperty('imcMavenUser')
+    def imcPass = System.getenv('IMC_MAVEN_PASSWORD') ?: project.findProperty('imcMavenPassword')
+    if (imcUser && imcPass) {
+        maven {
+            url = 'https://itmecasey.com/maven'
+            credentials { username = imcUser; password = imcPass }
+            content { includeGroup 'com.itmecasey' }
+        }
+        maven {
+            url = 'https://itmecasey.com/maven'
+            credentials { username = imcUser; password = imcPass }
+            content { includeGroup 'curse.maven'; includeGroup 'me.shedaniel.cloth' }
+        }
+    }
+    // cursemaven is only the backup: our own Maven comes first for the same group
+    maven { name = 'Cursemaven (fallback)'; url = 'https://cursemaven.com'; content { includeGroup 'curse.maven' } }
+}
+
+dependencies {
+    implementation "com.itmecasey:barelycore:${minecraft_version}-neoforge-${barelycore_version}"
+    implementation "com.itmecasey:arceffects:${minecraft_version}-neoforge-${arceffects_version}"
+    implementation "com.itmecasey:arcdriller:${minecraft_version}-neoforge-${arcdriller_version}"
+    compileOnly 'com.itmecasey:bei-api:26.2-neoforge-2026.11.7'
+    compileOnly 'curse.maven:jei-238222:9352384'
+    compileOnly 'curse.maven:roughly-enough-items-310111:8271756'
+    compileOnly 'me.shedaniel.cloth:basic-math:0.6.1'
+    compileOnly 'curse.maven:architectury-api-419699:9111233'
+    compileOnly 'curse.maven:jade-324717:9042207'
+    def devMods = (project.findProperty('devMods') ?: '').toString().split(',')
+    if (devMods.contains('jei')) runtimeOnly 'curse.maven:jei-238222:9352384'
+    if (devMods.contains('jade')) runtimeOnly 'curse.maven:jade-324717:9042207'
+    // the showcase and dev runs take the other mods from the Maven, never from local jars: -PdevMods=showcase
+    if (devMods.contains('showcase')) {
+        runtimeOnly 'curse.maven:bei-1783910:10274150'
+        runtimeOnly 'curse.maven:smwti-1781438:9615905'
+        runtimeOnly 'curse.maven:barely-sorts-1784568:10220370'
+    }
+    if (project.hasProperty('modjsJar')) runtimeOnly files(project.property('modjsJar'))
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+}
+
+tasks.register('generateMaterials', JavaExec) {
+    group = 'generation'
+    description = 'Generates Arc Energy ore, dust, and crystal assets and data via Barely Core MaterialAssets/MaterialData.'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'com.itmecasey.arc_energy.ArcMaterials'
+    args = [file('../version-26.2/src/main/resources').absolutePath]
+}
+
+var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    var replaceProperties = [
+        minecraft_version_range: minecraft_version_range, neo_version_range: neo_version_range,
+        loader_version_range: loader_version_range, barelycore_version: barelycore_version,  arceffects_version: arceffects_version, arcdriller_version: arcdriller_version,
+        mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version,
+        mod_authors: mod_authors, mod_description: mod_description,
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from 'src/main/templates'
+    into 'build/generated/sources/modMetadata'
+}
+sourceSets.main.resources.srcDir generateModMetadata

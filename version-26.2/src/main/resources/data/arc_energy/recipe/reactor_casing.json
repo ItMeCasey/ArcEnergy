@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "OAO",
+    "AIA",
+    "OAO"
+  ],
+  "key": {
+    "O": "minecraft:obsidian",
+    "A": "arc_energy:astrite_steel_ingot",
+    "I": "minecraft:iron_block"
+  },
+  "result": {
+    "id": "arc_energy:reactor_casing",
+    "count": 2
+  }
+}

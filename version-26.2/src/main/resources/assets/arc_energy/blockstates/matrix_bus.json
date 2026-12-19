@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "formed=false": {
+      "model": "arc_energy:block/matrix_bus"
+    },
+    "formed=true": {
+      "model": "arc_energy:block/matrix_bus"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#minecraft:is_overworld",
+  "features": "arc_energy:astrite_ore",
+  "step": "underground_ores"
+}

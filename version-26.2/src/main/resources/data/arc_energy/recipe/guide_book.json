@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:book",
+    "arc_energy:astrite_dust"
+  ],
+  "result": {
+    "id": "arc_energy:guide_book"
+  }
+}

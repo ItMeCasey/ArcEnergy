@@ -1,0 +1,27 @@
+{
+  "placement": [
+    {
+      "count": 4,
+      "type": "minecraft:count"
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "height": {
+        "max_inclusive": {
+          "absolute": -24
+        },
+        "type": "minecraft:uniform",
+        "min_inclusive": {
+          "absolute": -64
+        }
+      },
+      "type": "minecraft:height_range"
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ],
+  "feature": "arc_energy:heliox_ore"
+}

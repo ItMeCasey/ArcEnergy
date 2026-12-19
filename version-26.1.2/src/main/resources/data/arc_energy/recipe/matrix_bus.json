@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AVA",
+    "CRC",
+    "AVA"
+  ],
+  "key": {
+    "A": "arc_energy:astrite_steel_ingot",
+    "V": "arc_energy:voltite_alloy_ingot",
+    "C": "arc_energy:resonite_alloy_ingot",
+    "R": "minecraft:redstone_block"
+  },
+  "result": {
+    "id": "arc_energy:matrix_bus",
+    "count": 1
+  }
+}

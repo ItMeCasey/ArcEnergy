@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "arc_energy:block/pylon_mast"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "  H",
+    " C ",
+    "A  "
+  ],
+  "key": {
+    "H": "arc_energy:heliox_alloy_ingot",
+    "C": "arc_energy:resonite_alloy_ingot",
+    "A": "arc_energy:astrite_steel_ingot"
+  },
+  "result": {
+    "id": "arc_energy:pylon_linker",
+    "count": 1
+  }
+}

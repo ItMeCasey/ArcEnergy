@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,formed=false": {
+      "model": "arc_energy:block/substation_controller"
+    },
+    "facing=north,formed=true": {
+      "model": "arc_energy:block/substation_controller"
+    },
+    "facing=east,formed=false": {
+      "model": "arc_energy:block/substation_controller",
+      "y": 90
+    },
+    "facing=east,formed=true": {
+      "model": "arc_energy:block/substation_controller",
+      "y": 90
+    },
+    "facing=south,formed=false": {
+      "model": "arc_energy:block/substation_controller",
+      "y": 180
+    },
+    "facing=south,formed=true": {
+      "model": "arc_energy:block/substation_controller",
+      "y": 180
+    },
+    "facing=west,formed=false": {
+      "model": "arc_energy:block/substation_controller",
+      "y": 270
+    },
+    "facing=west,formed=true": {
+      "model": "arc_energy:block/substation_controller",
+      "y": 270
+    }
+  }
+}

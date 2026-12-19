@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SCS",
+    "CMC",
+    "SSS"
+  ],
+  "key": {
+    "S": "arc_energy:arcsteel_ingot",
+    "C": "arc_energy:resonite_alloy_ingot",
+    "M": "arc_energy:matrix_bus"
+  },
+  "result": {
+    "id": "arc_energy:pylon_base",
+    "count": 1
+  }
+}

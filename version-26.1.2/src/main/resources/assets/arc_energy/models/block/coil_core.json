@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "arc_energy:block/coil_core_top",
+    "side": "arc_energy:block/coil_core"
+  }
+}

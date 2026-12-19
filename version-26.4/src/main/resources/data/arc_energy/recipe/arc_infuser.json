@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "OCO",
+    "BFA",
+    "ODO"
+  ],
+  "key": {
+    "O": "minecraft:obsidian",
+    "C": "minecraft:copper_block",
+    "B": "minecraft:blaze_rod",
+    "F": "minecraft:blast_furnace",
+    "A": "arc_energy:astrite_dust",
+    "D": "minecraft:diamond"
+  },
+  "result": {
+    "id": "arc_energy:arc_infuser",
+    "count": 1
+  }
+}

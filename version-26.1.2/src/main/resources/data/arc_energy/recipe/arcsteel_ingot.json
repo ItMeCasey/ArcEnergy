@@ -1,0 +1,12 @@
+{
+  "type": "arc_energy:infusing",
+  "base": "minecraft:netherite_ingot",
+  "infuse": "slag",
+  "amount": 400,
+  "result": {
+    "id": "arc_energy:arcsteel_ingot",
+    "count": 1
+  },
+  "energy": 250000,
+  "time": 200
+}

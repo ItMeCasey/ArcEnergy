@@ -1,0 +1,12 @@
+{
+  "type": "arc_energy:infusing",
+  "base": "minecraft:copper_ingot",
+  "infuse": "resonite",
+  "amount": 200,
+  "result": {
+    "id": "arc_energy:resonite_alloy_ingot",
+    "count": 1
+  },
+  "energy": 50000,
+  "time": 100
+}

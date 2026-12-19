@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:ore",
+  "size": 6,
+  "discard_chance_on_air_exposure": 0.0,
+  "targets": [
+    {
+      "target": {
+        "tag": "minecraft:stone_ore_replaceables",
+        "predicate_type": "minecraft:tag_match"
+      },
+      "state": "arc_energy:astrite_ore"
+    },
+    {
+      "target": {
+        "tag": "minecraft:deepslate_ore_replaceables",
+        "predicate_type": "minecraft:tag_match"
+      },
+      "state": "arc_energy:deepslate_astrite_ore"
+    }
+  ]
+}
