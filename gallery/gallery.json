@@ -1,0 +1,54 @@
+{
+  "curseforgeProject": null,
+  "mediaPage": null,
+  "images": [
+    {
+      "file": "items.png",
+      "title": "Fuel Rods & Tools",
+      "description": "Empty and Charged Arc Fuel Rods, depleted resonance slag, the Pylon Linker, and the in-game Guide Book.",
+      "uploaded": null
+    },
+    {
+      "file": "arc_infuser.png",
+      "title": "Arc Infuser",
+      "description": "Blends dusts, crystals, prisms, and depleted slag into an internal infusion buffer to forge alloy ingots.",
+      "uploaded": null
+    },
+    {
+      "file": "arc_pulverizer.png",
+      "title": "Arc Pulverizer",
+      "description": "Crushes Astrite and Resonite ores into dust and recovers extra dust from depleted resonance slag.",
+      "uploaded": null
+    },
+    {
+      "file": "resonance_refiner.png",
+      "title": "Resonance Refiner",
+      "description": "Refines Empty Arc Fuel Rods and resonance ingredients into Charged Arc Fuel Rods for reactors.",
+      "uploaded": null
+    },
+    {
+      "file": "controllers.png",
+      "title": "Multiblock Controllers",
+      "description": "Right-click any unformed controller to open the ghost-block Builder Helper and configure dimensions.",
+      "uploaded": null
+    },
+    {
+      "file": "pylon_parts.png",
+      "title": "Arc Pylon",
+      "description": "Stack a Pylon Base, one to fourteen Pylon Masts, and a Pylon Crown to beam power between towers and substations.",
+      "uploaded": null
+    },
+    {
+      "file": "structure_parts.png",
+      "title": "Structure Parts",
+      "description": "Casings, reinforced glass, coils, stabilizer frames, and matrix buses form reactors, capacitors, and substations.",
+      "uploaded": null
+    },
+    {
+      "file": "ores.png",
+      "title": "Deep Ores",
+      "description": "Astrite, Resonite, Voltite, and Heliox generate underground in stone and deepslate and require a diamond pickaxe.",
+      "uploaded": null
+    }
+  ]
+}

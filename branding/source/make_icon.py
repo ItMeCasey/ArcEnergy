@@ -3,6 +3,7 @@
 Run from the repository root: python branding/source/make_icon.py
 Writes branding/icon/pylon_crown.png, icon_<size>.png, arc_energy_logo.png, and common/src/main/resources/arc_energy_logo.png.
 """
+import base64
 import json
 import math
 from pathlib import Path
@@ -210,6 +211,13 @@ def main():
         icon.resize((size, size), Image.LANCZOS).save(OUT / f"icon_{size}.png", optimize=True)
     for path in (OUT / "arc_energy_logo.png", COMMON_RES / "arc_energy_logo.png"):
         icon.resize((512, 512), Image.LANCZOS).save(path, optimize=True)
+    b64 = base64.b64encode((OUT / "icon_512.png").read_bytes()).decode("ascii")
+    svg = (
+        '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">\n'
+        f'  <image width="512" height="512" href="data:image/png;base64,{b64}"/>\n'
+        '</svg>\n'
+    )
+    (OUT / "icon.svg").write_text(svg, encoding="utf-8")
     print("wrote", OUT)
 
 
