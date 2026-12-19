@@ -11,13 +11,13 @@
             {
               "type": "minecraft:item",
               "name": "arc_energy:deepslate_voltite_ore",
-              "condition": {
-                "type": "minecraft:match_tool",
-                "predicate": {
-                  "predicates": {
-                    "minecraft:enchantments": [
+              "conditions": [
+                {
+                  "condition": "minecraft:match_tool",
+                  "predicate": {
+                    "enchantments": [
                       {
-                        "enchantments": "minecraft:silk_touch",
+                        "enchantment": "minecraft:silk_touch",
                         "levels": {
                           "min": 1
                         }
@@ -25,39 +25,38 @@
                     ]
                   }
                 }
-              }
+              ]
             },
             {
               "type": "minecraft:item",
               "name": "arc_energy:voltite_crystal",
-              "modifier": {
-                "type": "minecraft:sequence",
-                "functions": [
-                  {
-                    "type": "minecraft:set_count",
-                    "count": {
-                      "type": "minecraft:uniform",
-                      "min": 1,
-                      "max": 2
-                    }
-                  },
-                  {
-                    "type": "minecraft:apply_bonus",
-                    "enchantment": "minecraft:fortune",
-                    "formula": "minecraft:ore_drops"
-                  },
-                  {
-                    "type": "minecraft:explosion_decay"
+              "functions": [
+                {
+                  "function": "minecraft:set_count",
+                  "count": {
+                    "type": "minecraft:uniform",
+                    "min": 1,
+                    "max": 2
                   }
-                ]
-              }
+                },
+                {
+                  "function": "minecraft:apply_bonus",
+                  "enchantment": "minecraft:fortune",
+                  "formula": "minecraft:ore_drops"
+                },
+                {
+                  "function": "minecraft:explosion_decay"
+                }
+              ]
             }
           ]
         }
       ],
-      "condition": {
-        "type": "minecraft:survives_explosion"
-      }
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
     }
   ],
   "random_sequence": "arc_energy:blocks/deepslate_voltite_ore"

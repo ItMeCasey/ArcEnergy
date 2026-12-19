@@ -10,9 +10,11 @@
           "name": "arc_energy:arc_glass"
         }
       ],
-      "condition": {
-        "type": "minecraft:survives_explosion"
-      }
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
     }
   ],
   "random_sequence": "arc_energy:blocks/arc_glass"

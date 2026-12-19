@@ -26,7 +26,7 @@ public final class Config {
     }
 
     public static void registerClient(Runnable onChange) {
-        BarelyCoreConfigs.Builder b = BarelyCoreConfigs.builder(ModInfo.ID, BarelyCoreConfigs.Side.CLIENT, "arc_energy-client");
+        BarelyCoreConfigs.Builder b = BarelyCoreConfigs.builder(ModInfo.ID, BarelyCoreConfigs.Side.CLIENT, "arc_energy-client.toml");
         b.push("effects");
         reducedEffects = b.comment("Use lightweight glow and particles instead of full Arc Effects beams on multiblocks and pylons")
                 .translation("config.arc_energy.reduced_effects")
@@ -39,7 +39,7 @@ public final class Config {
     }
 
     static void register() {
-        BarelyCoreConfigs.Builder b = BarelyCoreConfigs.builder(ModInfo.ID, BarelyCoreConfigs.Side.SYNCED, "arc_energy-common");
+        BarelyCoreConfigs.Builder b = BarelyCoreConfigs.builder(ModInfo.ID, BarelyCoreConfigs.Side.SYNCED, "arc_energy-common.toml");
         b.push("multiblock");
         minSize = b.comment("Smallest side of a reactor or capacitor, in blocks").define("min_size", 5, 5, 64);
         maxSize = b.comment("Largest side of a reactor or capacitor, in blocks").define("max_size", 64, 3, 128);

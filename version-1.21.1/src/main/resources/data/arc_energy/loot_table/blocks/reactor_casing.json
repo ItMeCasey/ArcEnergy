@@ -10,9 +10,11 @@
           "name": "arc_energy:reactor_casing"
         }
       ],
-      "condition": {
-        "type": "minecraft:survives_explosion"
-      }
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
     }
   ],
   "random_sequence": "arc_energy:blocks/reactor_casing"

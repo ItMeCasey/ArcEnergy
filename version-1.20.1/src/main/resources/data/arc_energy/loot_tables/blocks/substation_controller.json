@@ -10,9 +10,11 @@
           "name": "arc_energy:substation_controller"
         }
       ],
-      "condition": {
-        "type": "minecraft:survives_explosion"
-      }
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
     }
   ],
   "random_sequence": "arc_energy:blocks/substation_controller"

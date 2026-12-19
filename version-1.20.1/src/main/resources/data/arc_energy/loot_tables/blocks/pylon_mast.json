@@ -10,9 +10,11 @@
           "name": "arc_energy:pylon_mast"
         }
       ],
-      "condition": {
-        "type": "minecraft:survives_explosion"
-      }
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
     }
   ],
   "random_sequence": "arc_energy:blocks/pylon_mast"
