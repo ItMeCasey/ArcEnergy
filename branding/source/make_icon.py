@@ -190,6 +190,12 @@ def main():
     square.paste(crown, ((square.width - crown.width) // 2, (square.height - crown.height) // 2))
     square.save(OUT / "pylon_crown.png", optimize=True)
 
+    infuser = render(512, "models/block/arc_infuser_lit.json", turned=(28, 225, 0))
+    infuser = infuser.crop(infuser.getbbox())
+    inf_sq = Image.new("RGBA", (max(infuser.size),) * 2)
+    inf_sq.paste(infuser, ((inf_sq.width - infuser.width) // 2, (inf_sq.height - infuser.height) // 2))
+    inf_sq.save(OUT / "arc_infuser.png", optimize=True)
+
     icon = tile(1024)
     art = crown.copy()
     art.thumbnail((840, 840), Image.LANCZOS)
