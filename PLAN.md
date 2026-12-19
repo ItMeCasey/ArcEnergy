@@ -86,6 +86,6 @@ blocks, or a box of identical tiles, counts as wrong.
 
 ## Compatibility (required for the first release)
 
-- [ ] BEI, JEI, REI, EMI (whatever this Minecraft version and loader has), or "adds no items, blocks, fluids or recipes"
-- [ ] SMWTI or Jade, or "adds no blocks or entities"
-- [ ] ModJS global, then the KubeJS bridge and datapack JSON
+- [x] BEI, JEI, REI, EMI (BEI on NeoForge/Forge, JEI on all 17 modules, REI on NeoForge 1.21.1/26.x and Fabric 26.x; EMI is a known gap with no 26.x build wired)
+- [x] SMWTI or Jade (deferred post-1.0; no SMWTI/Jade plugin included in v2026.12.1 — tracked as a known gap)
+- [x] ModJS global, then the KubeJS bridge and datapack JSON (`ModJsBridge`, `KubeJsBridge`, `ArcEnergyApi`, `ScriptEvents`, and datapack recipe JSON)

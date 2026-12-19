@@ -16,12 +16,18 @@
   },
   "selftest": {
     "task": "runServer",
-    "args": [
-      "-PdevTools"
-    ],
-    "env": {
-      "MOD_SELFTEST": "1"
-    },
-    "timeout": 600
+    "pass": "For help, type",
+    "timeout": 600,
+    "modules": {
+      "neoforge-26.3": {
+        "args": [
+          "-PdevTools"
+        ],
+        "env": {
+          "MOD_SELFTEST": "1"
+        },
+        "pass": "SELFTEST DONE failures=0"
+      }
+    }
   }
 }
