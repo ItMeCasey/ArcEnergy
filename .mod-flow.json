@@ -1,10 +1,14 @@
 {
-  "stage": "tested",
+  "stage": "played",
   "id": "arc_energy",
   "name": "Arc Energy",
   "repo": "ItMeCasey/ArcEnergy",
   "private": false,
   "approved": "Yes, build it",
   "tested_commit": "a30a0782e22012cf7871d7894655ce9c340563d2",
-  "smoked_commit": "a30a0782e22012cf7871d7894655ce9c340563d2"
+  "smoked_commit": "a30a0782e22012cf7871d7894655ce9c340563d2",
+  "played": {
+    "date": "2026-12-19",
+    "quote": "I think we're good! let's move on"
+  }
 }
