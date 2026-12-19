@@ -1,0 +1,14 @@
+{
+  "type": "arc_energy:pulverizing",
+  "ingredients": [
+    {
+      "tag": "c:ores/resonite"
+    }
+  ],
+  "result": {
+    "id": "arc_energy:resonite_dust",
+    "count": 2
+  },
+  "energy": 20000,
+  "time": 100
+}

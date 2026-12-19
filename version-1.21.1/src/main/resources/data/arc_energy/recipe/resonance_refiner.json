@@ -1,0 +1,36 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AGA",
+    "EFR",
+    "ODO"
+  ],
+  "key": {
+    "A": {
+      "item": "arc_energy:astrite_steel_ingot"
+    },
+    "G": {
+      "item": "arc_energy:arc_glass"
+    },
+    "E": {
+      "item": "minecraft:ender_eye"
+    },
+    "F": {
+      "item": "minecraft:blast_furnace"
+    },
+    "R": {
+      "item": "arc_energy:resonite_alloy_ingot"
+    },
+    "O": {
+      "item": "minecraft:obsidian"
+    },
+    "D": {
+      "item": "minecraft:diamond"
+    }
+  },
+  "result": {
+    "id": "arc_energy:resonance_refiner",
+    "count": 1
+  }
+}

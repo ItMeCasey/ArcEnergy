@@ -1,0 +1,14 @@
+{
+  "type": "arc_energy:infusing",
+  "base": {
+    "item": "minecraft:glass"
+  },
+  "infuse": "astrite",
+  "amount": 200,
+  "result": {
+    "id": "arc_energy:arc_glass",
+    "count": 2
+  },
+  "energy": 40000,
+  "time": 80
+}

@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CSC",
+    "SOS",
+    "CBC"
+  ],
+  "key": {
+    "C": {
+      "item": "arc_energy:reactor_casing"
+    },
+    "S": {
+      "item": "arc_energy:arcsteel_ingot"
+    },
+    "O": {
+      "item": "arc_energy:coil_core"
+    },
+    "B": {
+      "item": "arc_energy:matrix_bus"
+    }
+  },
+  "result": {
+    "id": "arc_energy:capacitor_controller",
+    "count": 1
+  }
+}

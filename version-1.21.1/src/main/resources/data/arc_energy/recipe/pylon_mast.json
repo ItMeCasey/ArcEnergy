@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ACA",
+    "ACA",
+    "ACA"
+  ],
+  "key": {
+    "A": {
+      "item": "arc_energy:astrite_steel_ingot"
+    },
+    "C": {
+      "item": "arc_energy:resonite_alloy_ingot"
+    }
+  },
+  "result": {
+    "id": "arc_energy:pylon_mast",
+    "count": 2
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "placement": [
+    {
+      "count": 7,
+      "type": "minecraft:count"
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "height": {
+        "max_inclusive": {
+          "absolute": 0
+        },
+        "type": "minecraft:uniform",
+        "min_inclusive": {
+          "absolute": -64
+        }
+      },
+      "type": "minecraft:height_range"
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ],
+  "feature": "arc_energy:resonite_ore"
+}

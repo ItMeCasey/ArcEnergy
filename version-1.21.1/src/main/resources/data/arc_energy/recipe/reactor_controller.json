@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CHC",
+    "HNH",
+    "CBC"
+  ],
+  "key": {
+    "C": {
+      "item": "arc_energy:reactor_casing"
+    },
+    "H": {
+      "item": "arc_energy:heliox_alloy_ingot"
+    },
+    "N": {
+      "item": "minecraft:nether_star"
+    },
+    "B": {
+      "item": "arc_energy:matrix_bus"
+    }
+  },
+  "result": {
+    "id": "arc_energy:reactor_controller",
+    "count": 1
+  }
+}

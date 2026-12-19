@@ -1,0 +1,14 @@
+{
+  "type": "arc_energy:infusing",
+  "base": {
+    "item": "arc_energy:astrite_steel_ingot"
+  },
+  "infuse": "voltite",
+  "amount": 400,
+  "result": {
+    "id": "arc_energy:voltite_alloy_ingot",
+    "count": 1
+  },
+  "energy": 100000,
+  "time": 140
+}

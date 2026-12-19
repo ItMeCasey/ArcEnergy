@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "OVO",
+    "VGV",
+    "OVO"
+  ],
+  "key": {
+    "O": {
+      "item": "minecraft:obsidian"
+    },
+    "V": {
+      "item": "arc_energy:voltite_alloy_ingot"
+    },
+    "G": {
+      "item": "arc_energy:arc_glass"
+    }
+  },
+  "result": {
+    "id": "arc_energy:stabilizer_frame",
+    "count": 1
+  }
+}
