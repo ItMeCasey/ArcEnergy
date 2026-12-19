@@ -2,7 +2,7 @@
 
 | Field | CurseForge |
 |---|---|
-| Project ID | TBD (set in `.github/mod.json` after creation) |
+| Project ID | 1886940 (set in `.github/mod.json`) |
 | Name | Arc Energy |
 | Slug / URL | `arc-energy` |
 | Mod id | `arc_energy` |
