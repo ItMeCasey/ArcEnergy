@@ -89,7 +89,7 @@ public class PartBlock extends Block {
             ctrl.preRemoveSideEffects();
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
-        if (!level.isClientSide && level instanceof ServerLevel server) {
+        if (!state.is(newState.getBlock()) && !level.isClientSide && level instanceof ServerLevel server) {
             ControllerBlockEntity.partRemoved(server, pos);
         }
     }

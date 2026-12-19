@@ -1,54 +1,78 @@
 {
-  "curseforgeProject": null,
-  "mediaPage": null,
+  "curseforgeProject": 1886940,
+  "mediaPage": "https://authors.curseforge.com/#/projects/1886940/media",
   "images": [
+    {
+      "file": "reactor.png",
+      "title": "Arc Reactor",
+      "description": "Variable-size multiblock reactor from 3x3x3 up to 64x64x64. Burn Charged Arc Fuel Rods with Voltite and Heliox catalysts for massive FE output.",
+      "uploaded": null
+    },
+    {
+      "file": "capacitor.png",
+      "title": "Capacitor Bank",
+      "description": "High-capacity multiblock energy storage built from the same casing, glass, coil, and frame parts with a live charge readout inside.",
+      "uploaded": null
+    },
+    {
+      "file": "pylons.png",
+      "title": "Arc Pylons",
+      "description": "Link formed pylon towers with the Pylon Linker to beam FE between crowns. Upgrade bases with Arc Driller chips for range, speed, capacity, efficiency, and parallel links.",
+      "uploaded": null
+    },
+    {
+      "file": "substation.png",
+      "title": "Arc Substation",
+      "description": "Compact distribution multiblock that receives wireless beams from linked pylons and hands FE off to cables and machines through its Matrix Buses.",
+      "uploaded": null
+    },
     {
       "file": "items.png",
       "title": "Fuel Rods & Tools",
       "description": "Empty and Charged Arc Fuel Rods, depleted resonance slag, the Pylon Linker, and the in-game Guide Book.",
-      "uploaded": null
+      "uploaded": "2026-12-19"
     },
     {
       "file": "arc_infuser.png",
       "title": "Arc Infuser",
       "description": "Blends dusts, crystals, prisms, and depleted slag into an internal infusion buffer to forge alloy ingots.",
-      "uploaded": null
+      "uploaded": "2026-12-19"
     },
     {
       "file": "arc_pulverizer.png",
       "title": "Arc Pulverizer",
       "description": "Crushes Astrite and Resonite ores into dust and recovers extra dust from depleted resonance slag.",
-      "uploaded": null
+      "uploaded": "2026-12-19"
     },
     {
       "file": "resonance_refiner.png",
       "title": "Resonance Refiner",
       "description": "Refines Empty Arc Fuel Rods and resonance ingredients into Charged Arc Fuel Rods for reactors.",
-      "uploaded": null
+      "uploaded": "2026-12-19"
     },
     {
       "file": "controllers.png",
       "title": "Multiblock Controllers",
       "description": "Right-click any unformed controller to open the ghost-block Builder Helper and configure dimensions.",
-      "uploaded": null
+      "uploaded": "2026-12-19"
     },
     {
       "file": "pylon_parts.png",
       "title": "Arc Pylon",
       "description": "Stack a Pylon Base, one to fourteen Pylon Masts, and a Pylon Crown to beam power between towers and substations.",
-      "uploaded": null
+      "uploaded": "2026-12-19"
     },
     {
       "file": "structure_parts.png",
       "title": "Structure Parts",
       "description": "Casings, reinforced glass, coils, stabilizer frames, and matrix buses form reactors, capacitors, and substations.",
-      "uploaded": null
+      "uploaded": "2026-12-19"
     },
     {
       "file": "ores.png",
       "title": "Deep Ores",
       "description": "Astrite, Resonite, Voltite, and Heliox generate underground in stone and deepslate and require a diamond pickaxe.",
-      "uploaded": null
+      "uploaded": "2026-12-19"
     }
   ]
 }
