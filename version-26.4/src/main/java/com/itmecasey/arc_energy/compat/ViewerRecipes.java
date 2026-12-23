@@ -8,7 +8,6 @@ import com.itmecasey.arc_energy.recipe.MachineRecipe;
 import com.itmecasey.barelycore.api.compat.BarelyCoreMods;
 import java.util.Comparator;
 import java.util.List;
-
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStack;
