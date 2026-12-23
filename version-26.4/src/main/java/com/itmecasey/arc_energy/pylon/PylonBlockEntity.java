@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
@@ -90,11 +91,13 @@ public class PylonBlockEntity extends ArcBlockEntity {
             return 4;
         }
         if (links.remove(target)) {
+            active = seen = 0;
             sync();
             return 1;
         }
         PylonBlockEntity otherPylon = level != null && level.getBlockEntity(target) instanceof PylonBlockEntity p ? p : null;
         if (otherPylon != null && otherPylon.links.remove(worldPosition)) {
+            otherPylon.active = otherPylon.seen = 0;
             otherPylon.sync();
             return 1;
         }
@@ -121,20 +124,33 @@ public class PylonBlockEntity extends ArcBlockEntity {
         return 0;
     }
 
-    /** Looks for masts and a crown above the base, and switches the parts between loose and formed. */
-    public void check() {
+    static int countMasts(BlockGetter blocks, BlockPos base) {
         int count = 0;
         Block mast = ModContent.blocks().get("pylon_mast");
-        Block crown = ModContent.blocks().get("pylon_crown");
-        while (count <= MAX_MASTS && level.getBlockState(worldPosition.above(count + 1)).is(mast)) {
+        while (count <= MAX_MASTS && blocks.getBlockState(base.above(count + 1)).is(mast)) {
             count++;
         }
-        int found = count >= 1 && count <= MAX_MASTS && level.getBlockState(worldPosition.above(count + 1)).is(crown) ? count : 0;
+        return count;
+    }
+
+    static int findMasts(BlockGetter blocks, BlockPos base) {
+        int count = countMasts(blocks, base);
+        Block crown = ModContent.blocks().get("pylon_crown");
+        return count >= 1 && count <= MAX_MASTS && blocks.getBlockState(base.above(count + 1)).is(crown) ? count : 0;
+    }
+
+    /** Looks for masts and a crown above the base, and switches the parts between loose and formed. */
+    public void check() {
+        int count = countMasts(level, worldPosition);
+        int found = findMasts(level, worldPosition);
         int top = Math.max(masts, count) + 1;
         for (int i = 0; i <= top; i++) {
             BlockPos pos = worldPosition.above(i);
             BlockState state = level.getBlockState(pos);
-            if (!state.hasProperty(PylonBlock.FORMED)) {
+            if (i > 0 && state.getBlock() instanceof PylonBaseBlock) {
+                break;
+            }
+            if (!(state.getBlock() instanceof PylonBlock)) {
                 continue;
             }
             boolean formed = found > 0 && i <= found + 1;
@@ -142,8 +158,35 @@ public class PylonBlockEntity extends ArcBlockEntity {
                 level.setBlock(pos, state.setValue(PylonBlock.FORMED, formed), Block.UPDATE_CLIENTS);
             }
         }
-        if (found != masts) {
-            masts = found;
+        boolean changed = found != masts;
+        masts = found;
+        if (found == 0 && !links.isEmpty()) {
+            // An incomplete tower is no longer a valid linked endpoint.
+            links.clear();
+            active = seen = 0;
+            changed = true;
+        }
+        if (changed) {
+            sync();
+        }
+    }
+
+    /** Never discard links simply because their target chunk isn't currently loaded. */
+    private void pruneBrokenLinks() {
+        boolean changed = links.removeIf(target -> {
+            if (!level.isLoaded(target)) {
+                return false;
+            }
+            if (level.getBlockEntity(target) instanceof PylonBlockEntity) {
+                return findMasts(level, target) == 0;
+            }
+            // Old saves have position-only links, so absence is the safe criterion
+            // for a destroyed ordinary FE block as well as a destroyed pylon base.
+            return level.getBlockState(target).isAir();
+        });
+        if (changed) {
+            // Link indexes are used as effect bits; don't carry bits over to new indexes.
+            active = seen = 0;
             sync();
         }
     }
@@ -152,6 +195,7 @@ public class PylonBlockEntity extends ArcBlockEntity {
     public void serverTick() {
         if (ticks++ % 10 == 0) {
             check();
+            pruneBrokenLinks();
             if (seen != active) {
                 active = seen;
                 sync();
