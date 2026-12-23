@@ -8,7 +8,7 @@ import com.itmecasey.arc_energy.recipe.MachineRecipe;
 import com.itmecasey.barelycore.api.compat.BarelyCoreMods;
 import java.util.Comparator;
 import java.util.List;
-import net.minecraft.client.Minecraft;
+
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStack;
@@ -118,7 +118,7 @@ public final class ViewerRecipes {
     public static List<MachineEntry> pulverizing() {
         List<MachineEntry> cached = pulverizing;
         if (cached.isEmpty()) {
-            MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
+            MinecraftServer server = ViewerRecipesClient.singleplayerServer();
             if (server != null) {
                 cached = collectPulverizing(server);
                 pulverizing = cached;
@@ -130,7 +130,7 @@ public final class ViewerRecipes {
     public static List<MachineEntry> refining() {
         List<MachineEntry> cached = refining;
         if (cached.isEmpty()) {
-            MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
+            MinecraftServer server = ViewerRecipesClient.singleplayerServer();
             if (server != null) {
                 cached = collectRefining(server);
                 refining = cached;
@@ -142,7 +142,7 @@ public final class ViewerRecipes {
     public static List<InfusingEntry> infusing() {
         List<InfusingEntry> cached = infusing;
         if (cached.isEmpty()) {
-            MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
+            MinecraftServer server = ViewerRecipesClient.singleplayerServer();
             if (server != null) {
                 cached = collectInfusing(server);
                 infusing = cached;
