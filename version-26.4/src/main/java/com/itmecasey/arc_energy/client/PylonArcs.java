@@ -117,7 +117,7 @@ public final class PylonArcs {
             }
             return gone;
         });
-        if (!enabled || !Config.reducedEffects() || mc.level == null || mc.level.getGameTime() % 2 != 0) {
+        if (!enabled || mc.level == null || !Config.reducedEffects() || mc.level.getGameTime() % 2 != 0) {
             return;
         }
         for (PylonBlockEntity pylon : SEEN.keySet()) {

@@ -334,7 +334,7 @@ public final class StructureArcs {
             }
             return gone;
         });
-        if (!Config.reducedEffects() || mc.level == null || mc.level.getGameTime() % 3 != 0) {
+        if (mc.level == null || !Config.reducedEffects() || mc.level.getGameTime() % 3 != 0) {
             return;
         }
         for (Map.Entry<ControllerBlockEntity, Set> entry : SETS.entrySet()) {
