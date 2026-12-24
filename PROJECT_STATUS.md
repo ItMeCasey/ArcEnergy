@@ -29,4 +29,4 @@ Spend: none
 - [x] Builder Helper size limits, all versions (issue 3) (w:2)
 - [x] Broken pylons leave invisible parts and dead links, all versions (issue 4) (w:3)
 - [x] Client tick reads the config before it is loaded, all versions (w:1)
-- [ ] Release with these fixes, needs Barely Core 2026.12.26 (w:1)
+- [x] Release 2026.12.3 with these fixes, needs Barely Core 2026.12.26 (w:1)
