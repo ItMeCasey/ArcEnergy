@@ -207,7 +207,7 @@ public class ControllerBlockEntity extends ArcBlockEntity {
     }
 
     public void applyBlueprint(boolean enabled, boolean full, int w, int h, int d, boolean clearRepair) {
-        int[] clamped = Blueprint.clampSize(kind, w, h, d, Config.minSize.get(), Config.maxWidth.get(), Config.maxHeight.get(), Config.maxDepth.get());
+        int[] clamped = Blueprint.clampSize(kind, w, h, d, Config.minSize.get(), Config.maxWidthLimit(), Config.maxHeightLimit(), Config.maxDepthLimit());
         guideEnabled = enabled;
         guideFull = full;
         guideW = clamped[0];
@@ -227,7 +227,7 @@ public class ControllerBlockEntity extends ArcBlockEntity {
 
     /** Optimistic client-side update so BlueprintScreen sliders/toggles reflect immediately while the packet is in flight. */
     public void applyBlueprintClient(boolean enabled, boolean full, int w, int h, int d, boolean clearRepair) {
-        int[] clamped = Blueprint.clampSize(kind, w, h, d, Config.minSize.get(), Config.maxWidth.get(), Config.maxHeight.get(), Config.maxDepth.get());
+        int[] clamped = Blueprint.clampSize(kind, w, h, d, Config.minSize.get(), Config.maxWidthLimit(), Config.maxHeightLimit(), Config.maxDepthLimit());
         guideEnabled = enabled;
         guideFull = full;
         guideW = clamped[0];
@@ -1097,11 +1097,7 @@ public class ControllerBlockEntity extends ArcBlockEntity {
             if (kind == Kind.SUBSTATION) {
                 return new int[] {Rules.SUBSTATION_MAX, Rules.SUBSTATION_MAX, Rules.SUBSTATION_MAX};
             }
-            int size = Config.maxSize.get();
-            int w = Config.maxWidth.get();
-            int h = Config.maxHeight.get();
-            int d = Config.maxDepth.get();
-            return new int[] {w < 0 ? size : w, h < 0 ? size : h, d < 0 ? size : d};
+            return new int[] {Config.maxWidthLimit(), Config.maxHeightLimit(), Config.maxDepthLimit()};
         }
 
         /** Grows the window of each face this glass block lies in. */

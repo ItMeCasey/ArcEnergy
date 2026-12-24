@@ -59,7 +59,7 @@ public class BlueprintScreen extends CoreScreen {
 
     private void sync(boolean clearRepair) {
         int[] clamped = Blueprint.clampSize(controller.kind, w, h, d,
-                Config.minSize.get(), Config.maxWidth.get(), Config.maxHeight.get(), Config.maxDepth.get());
+                Config.minSize.get(), Config.maxWidthLimit(), Config.maxHeightLimit(), Config.maxDepthLimit());
         w = clamped[0];
         h = clamped[1];
         d = clamped[2];
@@ -117,9 +117,9 @@ public class BlueprintScreen extends CoreScreen {
             boolean sub = controller.kind == Kind.SUBSTATION;
             int minH = sub ? Rules.SUBSTATION_MIN : Config.minSize.get();
             int minWD = sub ? Rules.SUBSTATION_MIN : ((Config.minSize.get() & 1) == 0 ? Config.minSize.get() + 1 : Config.minSize.get());
-            int maxW = sub ? Rules.SUBSTATION_MAX : Config.maxWidth.get();
-            int maxH = sub ? Rules.SUBSTATION_MAX : Config.maxHeight.get();
-            int maxD = sub ? Rules.SUBSTATION_MAX : Config.maxDepth.get();
+            int maxW = sub ? Rules.SUBSTATION_MAX : Config.maxWidthLimit();
+            int maxH = sub ? Rules.SUBSTATION_MAX : Config.maxHeightLimit();
+            int maxD = sub ? Rules.SUBSTATION_MAX : Config.maxDepthLimit();
 
             addRenderableWidget(new NumberStepper(x + 50, rowY, leftW - 50, minWD, maxW, () -> w,
                     next -> {

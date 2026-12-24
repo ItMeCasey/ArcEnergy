@@ -20,6 +20,24 @@ public final class Config {
     private Config() {
     }
 
+    /** Resolve the per-axis -1 sentinel exactly as the multiblock validator does. */
+    private static int axisLimit(Supplier<Integer> axis) {
+        int limit = axis.get();
+        return limit < 0 ? maxSize.get() : limit;
+    }
+
+    public static int maxWidthLimit() {
+        return axisLimit(maxWidth);
+    }
+
+    public static int maxHeightLimit() {
+        return axisLimit(maxHeight);
+    }
+
+    public static int maxDepthLimit() {
+        return axisLimit(maxDepth);
+    }
+
     public static boolean reducedEffects() {
         Boolean ov = reducedEffectsOverride;
         return ov != null ? ov : reducedEffects.get();
