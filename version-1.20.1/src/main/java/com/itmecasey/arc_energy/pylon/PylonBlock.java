@@ -4,6 +4,7 @@ import com.itmecasey.arc_energy.Menus;
 import com.itmecasey.arc_energy.ModContent;
 import com.itmecasey.arc_energy.item.LinkerItem;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -17,6 +18,8 @@ import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.phys.BlockHitResult;
 
 /** A mast or a crown. Using it opens the base under it. */
@@ -46,6 +49,68 @@ public class PylonBlock extends Block {
     @Override
     public boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
         return true;
+    }
+
+    @Override
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        super.onRemove(state, level, pos, newState, movedByPiston);
+        if (!level.isClientSide && !newState.is(this)) {
+            loosenAbove(level, pos);
+        }
+    }
+
+    /** The base draws a formed pylon and may be the block that is gone, so the parts above have to draw themselves again. */
+    private static void loosenAbove(Level level, BlockPos pos) {
+        Block mast = ModContent.blocks().get("pylon_mast");
+        Block crown = ModContent.blocks().get("pylon_crown");
+        for (int i = 1; i <= PylonBlockEntity.MAX_MASTS + 1; i++) {
+            BlockPos above = pos.above(i);
+            BlockState part = level.getBlockState(above);
+            if (!part.is(mast) && !part.is(crown)) {
+                return;
+            }
+            if (part.getValue(FORMED)) {
+                level.setBlock(above, part.setValue(FORMED, false), Block.UPDATE_CLIENTS);
+            }
+            if (part.is(crown)) {
+                return;
+            }
+        }
+    }
+
+    /** Shows masts and crowns that an older version left invisible without a base. A pylon is vertical, so it is all in one chunk. */
+    public static void showOrphans(LevelChunk chunk) {
+        LevelChunkSection[] sections = chunk.getSections();
+        for (int index = 0; index < sections.length; index++) {
+            if (!sections[index].maybeHas(PylonBlock::hidden)) {
+                continue;
+            }
+            int bottom = SectionPos.sectionToBlockCoord(chunk.getSectionYFromSectionIndex(index));
+            for (int i = 0; i < 4096; i++) {
+                BlockState state = sections[index].getBlockState(i & 15, i >> 8, i >> 4 & 15);
+                if (hidden(state)) {
+                    BlockPos pos = chunk.getPos().getBlockAt(i & 15, bottom + (i >> 8), i >> 4 & 15);
+                    if (!hasBase(chunk, pos)) {
+                        chunk.setBlockState(pos, state.setValue(FORMED, false), false);
+                    }
+                }
+            }
+        }
+    }
+
+    private static boolean hidden(BlockState state) {
+        return state.getBlock() instanceof PylonBlock && !(state.getBlock() instanceof PylonBaseBlock) && state.getValue(FORMED);
+    }
+
+    private static boolean hasBase(BlockGetter level, BlockPos pos) {
+        Block mast = ModContent.blocks().get("pylon_mast");
+        for (int i = 1; i <= PylonBlockEntity.MAX_MASTS + 1; i++) {
+            BlockState below = level.getBlockState(pos.below(i));
+            if (!below.is(mast)) {
+                return below.getBlock() instanceof PylonBaseBlock;
+            }
+        }
+        return false;
     }
 
     /** The base of the pylon this block belongs to, or null. */

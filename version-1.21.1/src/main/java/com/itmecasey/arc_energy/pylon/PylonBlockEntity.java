@@ -90,11 +90,13 @@ public class PylonBlockEntity extends ArcBlockEntity {
             return 4;
         }
         if (links.remove(target)) {
+            active = seen = 0; // one bit per link, and the links after this one moved
             sync();
             return 1;
         }
         PylonBlockEntity otherPylon = level != null && level.getBlockEntity(target) instanceof PylonBlockEntity p ? p : null;
         if (otherPylon != null && otherPylon.links.remove(worldPosition)) {
+            otherPylon.active = otherPylon.seen = 0;
             otherPylon.sync();
             return 1;
         }
@@ -148,10 +150,19 @@ public class PylonBlockEntity extends ArcBlockEntity {
         }
     }
 
+    /** Drops links to blocks that are gone. An unfinished pylon still has its base, so rebuilding or raising it keeps its links. */
+    private void dropDeadLinks() {
+        if (links.removeIf(target -> level.isLoaded(target) && level.getBlockEntity(target) == null && sink(target) == null)) {
+            active = seen = 0;
+            sync();
+        }
+    }
+
     @Override
     public void serverTick() {
         if (ticks++ % 10 == 0) {
             check();
+            dropDeadLinks();
             if (seen != active) {
                 active = seen;
                 sync();

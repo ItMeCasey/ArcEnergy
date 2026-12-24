@@ -83,6 +83,7 @@ public final class ArcEnergy {
             ArcEnergy.giveBook(player);
             com.itmecasey.arc_energy.compat.RecipeSyncPacket.sendTo(player);
         });
+        BarelyCoreEvents.chunkLoaded((level, chunk) -> com.itmecasey.arc_energy.pylon.PylonBlock.showOrphans(chunk));
         BarelyCoreEvents.serverStarted(ArcEnergyApi::attach);
         BarelyCoreEvents.serverStopping(server -> ArcEnergyApi.attach(null));
         if (BarelyCoreMods.isLoaded("modjs")) {

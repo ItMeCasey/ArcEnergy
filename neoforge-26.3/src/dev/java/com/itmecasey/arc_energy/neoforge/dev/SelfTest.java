@@ -110,6 +110,9 @@ public final class SelfTest {
             blueprint(level);
             pylon(level);
             scripting(level);
+            brokenPylons(level);
+            sizeLimits(level);
+            viewerRecipes(server);
         } catch (Throwable t) {
             t.printStackTrace();
             check("self test threw " + t, false);
@@ -573,5 +576,95 @@ public final class SelfTest {
         pylon.toggle(known);
         pylon.toggle(known);
         check("scripts hear links", heard[0] == 1);
+    }
+
+    /** Parts left over from a broken pylon show themselves again, and links to destroyed blocks go away. */
+    private static void brokenPylons(ServerLevel level) {
+        BlockPos a = new BlockPos(0, 100, 70);
+        PylonBlockEntity broken = pylon(level, a, 3);
+        PylonBlockEntity other = pylon(level, a.offset(6, 0, 0), 3);
+        check("pylons to break link", other.toggle(a) == 0);
+        level.setBlock(a, Blocks.AIR.defaultBlockState(), 3);
+        check("breaking the base unforms every part above it", loose(level, a, 1, 4));
+        run(other, 11);
+        check("a link to a destroyed pylon goes away", other.links().isEmpty());
+        pylon(level, a, 3);
+        check("the freed link can be used again", other.toggle(a) == 0);
+
+        level.setBlock(a.above(2), Blocks.AIR.defaultBlockState(), 3);
+        broken = (PylonBlockEntity) level.getBlockEntity(a);
+        check("breaking a mast unforms the parts above it", loose(level, a, 3, 4));
+        run(broken, 11);
+        run(other, 11);
+        check("the rest of the pylon unforms too", broken.masts() == 0 && loose(level, a, 0, 1));
+        check("a pylon being rebuilt keeps the link to it", other.links().equals(List.of(a)));
+        level.setBlock(a.above(2), block("pylon_mast").defaultBlockState(), 3);
+        run(broken, 11);
+        check("a rebuilt pylon forms again", broken.masts() == 3 && level.getBlockState(a.above(4)).getValue(PylonBlock.FORMED));
+
+        PylonBlockEntity own = pylon(level, new BlockPos(0, 100, 80), 2);
+        BlockPos sink = own.getBlockPos().offset(5, 0, 0);
+        target(level, sink);
+        own.toggle(sink);
+        level.setBlock(own.getBlockPos().above(3), Blocks.AIR.defaultBlockState(), 3);
+        run(own, 11);
+        check("a pylon without its crown keeps its own links", own.masts() == 0 && own.links().equals(List.of(sink)));
+        level.setBlock(sink, Blocks.STONE.defaultBlockState(), 3);
+        run(own, 11);
+        check("a link to a replaced block goes away", own.links().isEmpty());
+
+        BlockPos orphan = new BlockPos(0, 100, 90);
+        BlockState mast = block("pylon_mast").defaultBlockState().setValue(PylonBlock.FORMED, true);
+        level.setBlock(orphan, mast, 3);
+        level.setBlock(orphan.above(), block("pylon_crown").defaultBlockState().setValue(PylonBlock.FORMED, true), 3);
+        PylonBlockEntity whole = pylon(level, new BlockPos(4, 100, 90), 3);
+        PylonBlock.showOrphans(level.getChunkAt(orphan));
+        check("parts orphaned in an old world show again", loose(level, orphan, 0, 1));
+        check("a whole pylon stays formed", level.getBlockState(whole.crown()).getValue(PylonBlock.FORMED));
+    }
+
+    private static void run(PylonBlockEntity pylon, int ticks) {
+        for (int i = 0; i < ticks; i++) {
+            pylon.serverTick();
+        }
+    }
+
+    private static boolean loose(ServerLevel level, BlockPos base, int from, int to) {
+        for (int i = from; i <= to; i++) {
+            BlockState state = level.getBlockState(base.above(i));
+            if (!(state.getBlock() instanceof PylonBlock) || state.getValue(PylonBlock.FORMED)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** max_width, max_height and max_depth of -1 mean max_size in the Builder Helper too. */
+    private static void sizeLimits(ServerLevel level) {
+        BlockPos pos = new BlockPos(-10, 101, 80);
+        level.setBlock(pos, block("reactor_controller").defaultBlockState(), 3);
+        ControllerBlockEntity helper = (ControllerBlockEntity) level.getBlockEntity(pos);
+        boolean sized;
+        try {
+            helper.applyBlueprint(true, true, 11, 9, 11, false);
+            sized = helper.guideW() == 11 && helper.guideH() == 9 && helper.guideD() == 11;
+        } catch (IllegalArgumentException e) {
+            sized = false;
+        }
+        check("the Builder Helper takes 11x9x11 with the default limits", sized);
+    }
+
+    /** What a joining player gets sent. Fails when the class needs client code. */
+    private static void viewerRecipes(MinecraftServer server) {
+        boolean ok;
+        try {
+            ok = !com.itmecasey.arc_energy.compat.ViewerRecipes.collectPulverizing(server).isEmpty()
+                    && !com.itmecasey.arc_energy.compat.ViewerRecipes.collectRefining(server).isEmpty()
+                    && !com.itmecasey.arc_energy.compat.ViewerRecipes.collectInfusing(server).isEmpty();
+        } catch (Throwable t) {
+            t.printStackTrace();
+            ok = false;
+        }
+        check("recipe viewer data is collected on a dedicated server", ok);
     }
 }
