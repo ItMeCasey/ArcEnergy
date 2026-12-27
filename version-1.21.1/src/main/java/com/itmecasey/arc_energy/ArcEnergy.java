@@ -5,6 +5,9 @@ import com.itmecasey.arc_energy.script.KubeJsBridge;
 import com.itmecasey.arc_energy.script.ModJsBridge;
 import com.itmecasey.barelycore.api.compat.BarelyCoreMods;
 import com.itmecasey.barelycore.api.event.BarelyCoreEvents;
+import com.itmecasey.barelycore.api.flora.BarelyCoreFlora;
+import com.itmecasey.barelycore.api.flora.BiomeSpawn;
+import com.itmecasey.barelycore.api.material.OreWorldgen;
 import com.itmecasey.barelycore.api.registration.BarelyCoreRegistrations;
 import com.itmecasey.barelycore.api.registration.BarelyCoreRegistrations.Entry;
 import com.itmecasey.barelycore.api.registration.BarelyCoreTabs;
@@ -14,6 +17,7 @@ import java.util.List;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -82,6 +86,12 @@ public final class ArcEnergy {
 
         BarelyCoreTabs.register(ModInfo.ID, "main", Component.translatable("itemGroup.arc_energy"),
                 () -> ModContent.items().get("reactor_controller"), output -> ModContent.items().values().forEach(output::accept));
+
+        for (OreWorldgen.OreSpec spec : ArcMaterials.WORLDGEN) {
+            BarelyCoreFlora.registerOreSpawn(
+                    ResourceLocation.fromNamespaceAndPath(spec.namespace(), spec.featureId()),
+                    BiomeSpawn.inBiomes(spec.biomes().toArray(String[]::new)));
+        }
 
         BarelyCoreEvents.playerJoin(player -> {
             ArcEnergy.giveBook(player);
